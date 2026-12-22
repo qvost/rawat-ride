@@ -7,7 +7,7 @@ export function daylight(scene:T.Scene, sun:T.DirectionalLight, fog:T.FogExp2) {
   sky.colorSpace=T.SRGBColorSpace
   const dusk={value:0}, hazeAt={value:.43}
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    depthTest:false,depthWrite:false,
+    depthWrite:false,
     uniforms:{dusk,hazeAt,panorama:{value:sky},crop:{value:sky.repeat},haze:{value:fog.color}},
     vertexShader:`varying vec2 vUv;
       void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}`,
@@ -29,7 +29,8 @@ export function daylight(scene:T.Scene, sun:T.DirectionalLight, fog:T.FogExp2) {
         #include <colorspace_fragment>
       }`
   }))
-  backdrop.renderOrder=-999
+  // Render at the far plane after opaque objects so they mask the sky shader.
+  backdrop.renderOrder=999
   backdrop.frustumCulled=false
   const hemi=new T.HemisphereLight(0xe3f5ff,0xf9cfcb,1.74)
   scene.add(backdrop,hemi)

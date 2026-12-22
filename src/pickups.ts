@@ -24,7 +24,7 @@ function cucumber(){
   for(let i=0;i<48;i++) {
     const a=i*1.4,y=(i/48-.5)*1.03
     const radius=.199-.128*y*y
-    p.oval(i%2?0xc6ff46:0x218735,[Math.sin(a)*radius,y,Math.cos(a)*radius+(y*y-.12)*.39],[.025,.041,.022])
+    p.put(new T.SphereGeometry(1,6,4).scale(.025,.041,.022),i%2?0xc6ff46:0x218735,[Math.sin(a)*radius,y,Math.cos(a)*radius+(y*y-.12)*.39])
   }
   p.ring(0xffcc19,[0,0,0],.866,.062,[0,0,0])
   return p.build('Kakro',solid)
@@ -52,27 +52,37 @@ export function shadowMap() {
   return new T.CanvasTexture(canvas)
 }
 export function objects(shade:T.Texture) {
-  const base={...createTraffic(),coin:coin(),kakra:cucumber(),clinic:gate()}
+  const base={...createTraffic(),kakra:cucumber(),clinic:gate()}
   const root=new T.Group()
   const shadows=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,opacity:.79}))
+  // Up to five coins per row, with rows at least 33 m apart in a 130 m window.
+  const coins=new T.InstancedMesh(coin().geometry,solid,32)
+  const spots=new T.InstancedMesh(shadows.geometry,shadows.material,32)
+  coins.receiveShadow=true
+  for(const batch of [coins,spots]){
+    batch.frustumCulled=false
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    root.add(batch)
+  }
+  const transform=new T.Matrix4(),spin=new T.Euler(),scale=new T.Vector3(.92,1,.61)
   const used=new Map<Item,T.Group>()
   const launched=new Map<Item,{time:number,direction:number}>()
   function launch(item:Item,r:Ride) {
     launched.set(item,{time:r.time,direction:item.lane || (r.steer>0 ? -1 : 1)})
   }
   const cache=new Map<string,T.Group[]>()
-  const sizes={bus:[3.8,8.8],taxi:[3.1,5.2],van:[3.3,5.6],barrier:[3.55,.89],coin:[.92,.61],kakra:[1.7,1],clinic:[3.7,1.7]}
-  function make(kind:Item['kind']) {
+  const sizes={bus:[3.8,8.8],taxi:[3.1,5.2],van:[3.3,5.6],barrier:[3.55,.89],kakra:[1.7,1],clinic:[3.7,1.7]}
+  function make(kind:keyof typeof base) {
     const wrap=new T.Group(),mesh=base[kind].clone(),shadow=shadows.clone()
     const [w,l]=sizes[kind]
     shadow.position.y=.018;shadow.scale.set(w,1,l)
-    mesh.castShadow=kind!=='coin';mesh.receiveShadow=true
+    mesh.castShadow=true;mesh.receiveShadow=true
     wrap.add(mesh,shadow)
     return wrap
   }
   function update(r:Ride,bend:number) {
     for(const [item,obj] of used) {
-      if(item.z>(item.kind==='clinic'?2.15:11) || (item.passed && item.kind!=='clinic' && !launched.has(item) && (item.kind==='coin'||item.kind==='kakra'||item.closest<0)) || !r.items.includes(item)) {
+      if(item.z>(item.kind==='clinic'?2.15:11) || (item.passed && item.kind!=='clinic' && !launched.has(item) && (item.kind==='kakra'||item.closest<0)) || !r.items.includes(item)) {
         used.delete(item);root.remove(obj)
         launched.delete(item)
         obj.rotation.set(0,0,0)
@@ -80,17 +90,27 @@ export function objects(shade:T.Texture) {
         cache.get(item.kind)!.push(obj)
       }
     }
+    let count=0
     for(const i of r.items){
       if(i.z < -119 || i.z>11 || (i.passed && !used.has(i)))continue
+      const s=Math.max(0,-i.z-5),x=i.lane*laneWidth+bend*s*s,yaw=-bend*s*2
+      if(i.kind==='coin'){
+        spin.set(0,yaw+r.time*3+i.z*.056,.14)
+        transform.makeRotationFromEuler(spin).setPosition(x,1.03+.09*Math.sin(5*r.time-.18*i.z),i.z)
+        coins.setMatrixAt(count,transform)
+        transform.makeRotationY(yaw).scale(scale).setPosition(x,.018,i.z)
+        spots.setMatrixAt(count,transform)
+        count++
+        continue
+      }
       let v=used.get(i)
       if(!v){
         if(!cache.has(i.kind))cache.set(i.kind,[])
         v=cache.get(i.kind)!.pop()??make(i.kind)
         used.set(i,v);root.add(v)
       }
-      const s=Math.max(0,-i.z-5)
-      v.position.set(i.lane*laneWidth+bend*s*s,0,i.z)
-      v.rotation.y=-bend*s*2
+      v.position.set(x,0,i.z)
+      v.rotation.y=yaw
       const flight=launched.get(i)
       if(flight) {
         const t=r.time-flight.time
@@ -104,12 +124,14 @@ export function objects(shade:T.Texture) {
         base.clinic.material.opacity=1-T.MathUtils.smoothstep(i.z,.06,2.15)
         v.children[1].visible=i.z<1
       }
-      if(i.kind==='coin'||i.kind==='kakra'){
-        m.position.y= (i.kind==='coin'?1.03:1.45)+.09*Math.sin(5*r.time-.18*i.z)
-        m.rotation.y=i.kind==='coin'?r.time*3+i.z*.056:.5*Math.sin(r.time*2)
-        m.rotation.z=i.kind==='coin'?.14:.55
+      if(i.kind==='kakra'){
+        m.position.y=1.45+.09*Math.sin(5*r.time-.18*i.z)
+        m.rotation.y=.5*Math.sin(r.time*2)
+        m.rotation.z=.55
       }
     }
+    coins.count=spots.count=count
+    coins.instanceMatrix.needsUpdate=spots.instanceMatrix.needsUpdate=true
   }
   return {root,update,launch}
 }

@@ -7,13 +7,13 @@ import {createWorld} from './world'
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!
 const text=(id:string,value:string|number)=>{
-  const node=el('#'+id)
+  const node=document.getElementById(id)!
   if(node.textContent!==String(value))node.textContent=String(value)
 }
 const listen=(selector:string,onClick:()=>void)=>{
   document.querySelectorAll<HTMLButtonElement>(selector).forEach(button=>button.addEventListener('click',onClick))
 }
-const number=(n:number)=>n.toLocaleString('en-US')
+const number=new Intl.NumberFormat('en-US').format
 const seconds=(ms:number)=>(ms/1000).toFixed(2)+'s'
 const save=new Progress()
 const audio=new GameAudio()
@@ -30,6 +30,7 @@ let closeUp=false, zoom=0
 let world:ReturnType<typeof createWorld>
 const prompt=el('#prompt'), impact=el('#impact'), boost=el<HTMLButtonElement>('#power')
 const life=el('.health'), horn=el('#horn')
+const scoreboard=el('.scoreboard'), mult=el('#mult'), fill=el('#fill')
 const paintMenu=el('.paint-menu')
 const logo=el('#home h1'), actions=el('#home .actions')
 life.append(life.children[0].cloneNode(true),life.children[0].cloneNode(true))
@@ -48,19 +49,21 @@ function syncHud() {
   const live=ride.boost>0
   const trial=ride.course==='trial'
   text('points',trial?Math.ceil(ride.remaining)+'s':number(ride.score))
-  el('.scoreboard').classList.toggle('urgent',trial && ride.remaining<=10)
+  scoreboard.classList.toggle('urgent',trial && ride.remaining<=10)
   text('coins',ride.coins)
   text('drops',trial?ride.deliveries+'/'+trialDrops:ride.deliveries)
   text('km',Math.round(3.6*ride.speed))
-  el('#mult').hidden=trial||ride.streak===0
+  const hideMult=trial||ride.streak===0
+  if(mult.hidden!==hideMult)mult.hidden=hideMult
   text('mult','×'+ride.multiplier)
   horn.classList.toggle('on',audio.speaking===save.horn)
-  boost.disabled=!ride.ready
+  const disabled=!ride.ready
+  if(boost.disabled!==disabled)boost.disabled=disabled
   boost.classList.toggle('live',live)
   boost.classList.toggle('kakro',ride.kakroPower)
   text('powerText',ride.kakroPower?'Kakro!':live ? 'Rush!' : ride.ready ? touch.matches ? 'Boost!' : 'Shift' : 'Boost')
-  el('#fill').style.scale=String(live ? ride.boost/boostSeconds : ride.charge/maxCharge)+' 1'
-  if(ride.time>=targetTime)prompt.hidden=true
+  fill.style.scale=String(live ? ride.boost/boostSeconds : ride.charge/maxCharge)+' 1'
+  if(!prompt.hidden && ride.time>=targetTime)prompt.hidden=true
 }
 function setSound(muted:boolean) {
   save.muted=muted

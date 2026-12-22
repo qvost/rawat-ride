@@ -22,22 +22,35 @@ function profile(y:number) {
 }
 function face() {
   const uv:number[]=[]
-  const g=surface(112,90,(u,v)=>{
+  const columns=112, rows=90
+  const profiles=Array.from({length:rows+1},(_,i)=>profile(375-i/rows*339))
+  const g=surface(columns,rows,(u,v)=>{
     const y=375-v*339, a=(.5-u)*Math.PI*2, c=Math.cos(a)
-    const [width,front,back]=profile(y)
+    const [width,front,back]=profiles[Math.round(v*rows)]
     const x=Math.sin(a)*width, dx=Math.abs(x)
+    const mapX=c>=0 ? 130-x : x<0?259:0
+    uv.push(mapX/260,c<-.9 ? .998 : 1-y/382)
+    const jawOffset=Math.min(0,back)
+    if(c<=0)return px(x*1.054,y,-(back*c-jawOffset*(1+c))*.927)
     const bump=(cx:number,cy:number,w:number,h:number)=>gauss((dx-cx)/w,(y-cy)/h)
     const nose=18*bump(0,223,18,45)+23*bump(0,249,22,17)+11*bump(20,253,12,10)-4*bump(17,262,8,6)
     const lips=9*bump(12,291,30,8)+10*bump(0,310,30,8)-4*bump(0,301,42,3)-6*bump(0,326,32,9)
     const cheeks=12*bump(67,237,39,26)+10*bump(0,347,35,17)+8*bump(0,282,62,33)
     const eyes=8*bump(51,165,42,14)-16*bump(51,193,39,24)+8*bump(52,198,21,10)
-    const jawOffset=Math.min(0,back)
-    const depth=c>0 ? (front+jawOffset)*Math.pow(c,.712)-jawOffset+(eyes+nose+lips+cheeks)*Math.min(1,2*c) : back*c-jawOffset*(1+c)
-    const mapX=c>=0 ? 130-x : x<0?259:0
-    uv.push(mapX/260,c<-.9 ? .998 : 1-y/382)
+    const depth=(front+jawOffset)*Math.pow(c,.712)-jawOffset+(eyes+nose+lips+cheeks)*Math.min(1,2*c)
     return px(x*1.054,y,-depth*.927)
   })
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  // The chase camera sees the back of the head. Sample every other row and
+  // column while sharing the portrait's vertices, normals and texture.
+  const chase=new T.BufferGeometry()
+  for(const [name,attr] of Object.entries(g.attributes))chase.setAttribute(name,attr)
+  const indices:number[]=[], step=2*(columns+1)
+  for(let row=0;row<rows;row+=2)for(let col=0;col<columns;col+=2){
+    const a=row*(columns+1)+col, b=a+2
+    indices.push(a,b,a+step,b,b+step,a+step)
+  }
+  chase.setIndex(indices)
   const map = new T.Texture()
   const ready=new T.ImageLoader().loadAsync(faceUrl).then(image=>{
     map.image=image
@@ -48,13 +61,14 @@ function face() {
   const mesh=new T.Mesh(g,mat)
   mesh.castShadow=true
   mesh.name='Portrait'
-  return {mesh,ready}
+  function setChase(enabled:boolean){mesh.geometry=enabled?chase:g}
+  return {mesh,ready,setChase}
 }
 
 export function portrait(cloth:T.Material) {
   const group=new T.Group(), p=new Parts()
   group.name='Sangam Rawat'
-  const {mesh,ready}=face()
+  const {mesh,ready,setChase}=face()
   group.add(mesh)
   for (const s of [-1,1]) {
     p.oval(0xc17d59,px(s*121,225,-1),px(20,165,23),[.23,0,s*.13])
@@ -93,5 +107,5 @@ export function portrait(cloth:T.Material) {
   lock([px(-16,60,-103),px(-21,77,-123),px(-34,90,-143),px(-53,86,-126),px(-47,60,-109)],6,0x1f191b)
   lock([px(21,75,-117),px(34,90,-140),px(55,87,-123),px(59,76,-113)],4,0x21191b)
   group.add(p.build('Crop and ears',cloth))
-  return {head:group,portraitReady:ready}
+  return {head:group,portraitReady:ready,setChase}
 }

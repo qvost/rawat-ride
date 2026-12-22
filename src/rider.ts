@@ -142,7 +142,7 @@ export function createRider() {
   const gloss=new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.12})
   const light=new T.MeshBasicMaterial({vertexColors:true})
   const {chassis,fork,front,rear,hub}=motorcycle(paint,gloss,light)
-  const {head,portraitReady}=portrait(cloth), pack=deliveryBag(cloth)
+  const {head,portraitReady,setChase}=portrait(cloth), pack=deliveryBag(cloth)
   const arms=[arm(-1,cloth),arm(1,cloth)]
   root.add(chassis,fork,rear)
   const trousers=legs(cloth), jacket=torso(cloth)
@@ -210,5 +210,5 @@ export function createRider() {
     for(const a of arms) a.pose(spine,fork,natural)
   }
   update(0,0,0,0)
-  return {root,head,update,setPaint,portraitReady,setNatural}
+  return {root,head,update,setPaint,portraitReady,setNatural,setChase}
 }

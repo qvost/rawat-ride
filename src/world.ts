@@ -57,6 +57,7 @@ export function createWorld(canvas:HTMLCanvasElement) {
     const still=reduced.matches
     const dt=clamp(time-prev,0,.075)
     const snap=prev<0 || wasMenu!==menu
+    if(snap)rider.setChase(!menu)
     if(menu || snap || time-prev>=.5) frames=elapsed=0
     else {
       elapsed+=dt
