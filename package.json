@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && cp dist/index.html Rawat-Rush.html",
+    "build": "npm run build:site && npm run build:offline",
+    "build:site": "tsc --noEmit && vite build",
+    "build:offline": "vite build --mode offline --outDir dist-offline && cp dist-offline/index.html Rawat-Rush.html",
     "test": "tsx --test tests/*.test.ts",
     "model": "node scripts/export-rider.mjs && node scripts/export-rider.mjs --natural"
   },

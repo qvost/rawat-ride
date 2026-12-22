@@ -3,10 +3,11 @@ import type {VoiceId} from './lines'
 type Mode = 'menu' | 'play' | 'pause' | 'end' | 'soundboard'
 type Cue = 'coin' | 'hit' | 'jump' | 'boost' | 'near' | 'start' | 'finish' | 'click' | 'delivery' | 'shield'
 
-const voiceUrls = import.meta.glob<string>('./voices/*.mp3', { query: '?inline', eager: true, import: 'default' })
+const voiceUrls = import.meta.glob<string>('./voices/*.mp3', { query: '?url', eager: true, import: 'default' })
 
 async function decodeClip(ctx: AudioContext, id: VoiceId) {
   const response = await fetch(voiceUrls[`./voices/${id}.mp3`])
+  if (!response.ok) throw new Error('Could not load recording ' + id)
   return ctx.decodeAudioData(await response.arrayBuffer())
 }
 

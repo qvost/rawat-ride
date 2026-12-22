@@ -43,6 +43,22 @@ export function createSoundboard(audio:GameAudio,save:Progress) {
     setHorn.disabled=selected===save.horn
     setHorn.firstElementChild!.textContent=setHorn.disabled?'Horn set':'Set as horn'
   }
+  function loadWaveform(id:VoiceId) {
+    const pad=buttons.get(id)!
+    if(pad.querySelector('i'))return
+    void audio.buffer(id)?.then(data=>{
+      if(pad.querySelector('i'))return
+      pad.removeAttribute('title')
+      const wave=document.createElement('canvas')
+      wave.width=336
+      wave.height=36
+      waveform(wave,data)
+      const bars=document.createElement('i')
+      bars.style.maskImage='url('+wave.toDataURL()+')'
+      bars.setAttribute('aria-hidden','true')
+      pad.append(bars)
+    }).catch(()=>{pad.title='Recording unavailable'})
+  }
   function showBoard(index:number) {
     bank=index
     audio.stopVoice()
@@ -53,19 +69,7 @@ export function createSoundboard(audio:GameAudio,save:Progress) {
     for(const id of ids){
       const pad=buttons.get(id)!
       pad.setAttribute('aria-pressed',String(selected===id))
-      if(!pad.querySelector('i')) {
-        void audio.buffer(id)?.then(data=>{
-          if(pad.querySelector('i'))return
-          const wave=document.createElement('canvas')
-          wave.width=336
-          wave.height=36
-          waveform(wave,data)
-          const bars=document.createElement('i')
-          bars.style.maskImage='url('+wave.toDataURL()+')'
-          bars.setAttribute('aria-hidden','true')
-          pad.append(bars)
-        }).catch(()=>{pad.disabled=true; pad.title='Recording unavailable'})
-      }
+      loadWaveform(id)
     }
     updateHorn()
   }
@@ -77,6 +81,7 @@ export function createSoundboard(audio:GameAudio,save:Progress) {
     else {
       audio.setMuted(false)
       audio.resume()
+      loadWaveform(id)
       audio.voice(id,true)
     }
     updateHorn()
