@@ -1,0 +1,84 @@
+{
+  "$schema": "https://webreel.dev/schema/v1.json",
+  "outDir": "./videos",
+  "baseUrl": "https://rawat.localhost:1355",
+  "viewport": {
+    "width": 1152,
+    "height": 720
+  },
+  "videos": {
+    "ride": {
+      "url": "/",
+      "output": "ride.mp4",
+      "waitFor": "#home:not([hidden])",
+      "steps": [
+        {
+          "action": "pause",
+          "ms": 900
+        },
+        {
+          "action": "click",
+          "selector": "#trial",
+          "delay": 1640
+        },
+        {
+          "action": "key",
+          "key": "ArrowLeft",
+          "delay": 1760
+        },
+        {
+          "action": "key",
+          "key": "ArrowRight",
+          "delay": 100
+        },
+        {
+          "action": "wait",
+          "selector": "#power:enabled",
+          "timeout": 7500,
+          "delay": 10
+        },
+        {
+          "action": "key",
+          "key": "ArrowDown",
+          "delay": 0
+        },
+        {
+          "action": "key",
+          "key": "ArrowLeft",
+          "delay": 110
+        },
+        {
+          "action": "key",
+          "key": "ArrowRight",
+          "delay": 130
+        },
+        {
+          "action": "key",
+          "key": "ArrowRight",
+          "delay": 750
+        },
+        {
+          "action": "key",
+          "key": "ArrowLeft",
+          "delay": 680
+        },
+        {
+          "action": "key",
+          "key": "ArrowUp",
+          "delay": 720
+        },
+        {
+          "action": "key",
+          "key": "ArrowRight",
+          "delay": 1100
+        },
+        {
+          "action": "key",
+          "key": "Escape",
+          "delay": 750
+        }
+      ],
+      "fps": 30
+    }
+  }
+}

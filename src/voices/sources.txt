@@ -1,0 +1,105 @@
+Game selection: 24 cuts from seven uploads. The three marked EXCLUDED were reviewed and left out of the build.
+
+Short excerpts from public uploads by @Rawatpharmacy on YouTube, channel UCYy2F6FETXrv9SlNt8_COqg. View counts are snapshots from December 22, 2026. They refer to the full videos. Times are seconds from each video's start.
+
+On Neutral to Rawat Pharmacy
+https://www.youtube.com/watch?v=ceXGDDC9eyc
+May 19, 2026. 133,543 views.
+
+start.mp3     116.182 to 117.626   Let's check it out, guys!
+near.mp3       73.102 to  74.269   Repeated exclamations of surprise
+hit.mp3        34.113 to  36.197   What happened here again?
+delivery.mp3   96.125 to  97.493   Repeated cries of success
+finish.mp3    134.812 to 136.193   Rawat Pharmacy is right there!
+
+Ev कुदने तर Brake नलाग्ने है ।
+https://www.youtube.com/watch?v=U_t5AhGhmqA
+September 29, 2026. 186 views.
+
+boost.mp3     116.306 to 118.482   I'll overtake right here.
+brake.mp3      61.708 to  63.053   Only the brakes don't work!
+
+Aura of Rawat Pharmacy
+https://www.youtube.com/watch?v=54mZ3zgqwcA
+December 20, 2026. 192 views.
+
+EXCLUDED kakra.mp3      68.259 to  69.570   A call to the crowd about a cucumber
+
+The English descriptions summarize automatic Nepali captions. Clip boundaries were checked against the audio waveforms. The clips retain the original recordings, including some road noise. Processing used noise reduction, filtering, short fades, and loudness normalization. No voice synthesis. The recordings have not been independently auditioned or cleared for redistribution. Obtain permission before public release.
+
+Reaction clips from @Rawatpharmacy on YouTube, channel UCYy2F6FETXrv9SlNt8_COqg. Full video view counts recorded December 22, 2026. Times are seconds from the start of each upload.
+
+para.mp3
+https://www.youtube.com/shorts/MdJ80pj_-M0
+21.070 to 22.190 seconds, 1,559,079 views
+Ke ho para, oi! / What are you doing, hey!
+
+test-ride.mp3
+https://www.youtube.com/shorts/nCcVKW6Cm5s
+0.090 to 2.380 seconds, 1,350,194 views
+Sir, sir! Hello, sir! Can I test ride it for a moment?
+
+EXCLUDED no-brakes.mp3
+https://www.youtube.com/shorts/rjNqSqBwrIk
+2.965 to 4.098 seconds, 1,118,462 views
+This thing has no brakes, babu!
+
+pickup.mp3
+https://www.youtube.com/shorts/MVdntdRfGRM
+132.884 to 135.760 seconds, 1,114,422 views
+The acceleration is wild!
+
+kakra-original.mp3
+https://www.youtube.com/shorts/7yCfwU2Lvzo
+0.006 to 2.280 seconds, 667 views
+Babu, I will eat your cucumber. Where is the cucumber?
+
+bye.mp3
+https://www.youtube.com/shorts/hdTQTPwo30w
+140.524 to 142.188 seconds, 32,153 views
+Okay, bye, tata, gang!
+
+EXCLUDED test-short.mp3
+https://www.youtube.com/shorts/2JaJfljXRVk
+1.884 to 3.300 seconds, 981,703 views
+Can I do a quick test ride?
+
+Descriptions are approximate English glosses of automatic Nepali captions. The uploader, waveform boundaries, and decoded sound levels were checked. The speaker and exact wording have not been independently verified by ear. The original recordings contain some road noise. The clips use filtering, fades and normalization. No speech synthesis. Redistribution rights have not been established.
+
+Twelve new reaction clips, December 23, 2026. Original excerpts from five YouTube uploads by @Rawatpharmacy, UCYy2F6FETXrv9SlNt8_COqg. The counts refer to full uploads when retrieved. Times in seconds.
+
+Fz V.3 Vs Ronin 225 race . (1,559,107 views)
+https://www.youtube.com/shorts/MdJ80pj_-M0
+High contextual confidence. The narrator pursues another bike and calls to the passenger. The first marked reply comes much later at 109.32.
+caught.mp3   40.958 to 42.695   Aba bhete! / Caught up now! Caught up now!
+hold.mp3   80.618 to 82.338   Samatera basa! / Hold on tight, nephew!
+
+On Neutral to Rawat Pharmacy (133,543 views)
+https://www.youtube.com/watch?v=ceXGDDC9eyc
+High contextual confidence. The rider narrates his attempt to coast to the pharmacy throughout. The taxi clip ends before the earlier near.mp3 begins.
+almost.mp3   45.550 to 47.220   Thorai baki chha! / Just a little further, guys!
+taxi.mp3   72.025 to 73.078   Agadi taxi! / Taxi ahead!
+impossible.mp3   85.275 to 88.405   Hunna yaar! / No way, man! Ugh!
+finally.mp3   148.065 to 149.414   Finally puge! / Finally, I made it!
+
+Rawat Pharmacy (1,115,211 views)
+https://www.youtube.com/shorts/MVdntdRfGRM
+High contextual confidence. Both come from his commentary about pickup and turning the bike after the question and answer.
+surprise.mp3   94.320 to 95.880   Aamama, oi! / Oh my goodness, hey!
+why.mp3   115.610 to 116.570   Kina namilnu? / Why not?
+
+Rawat Pharmacy (1,351,255 views)
+https://www.youtube.com/shorts/nCcVKW6Cm5s
+Likely narrator based on context. In oi he calls to the bike owner, whose reply starts at 70.24. In shame he comments on the bike failing to start. In condition he describes the poor condition of the bike. The cut ends in a pause before the response about ownership.
+oi.mp3   63.758 to 65.770   Oi, oi, oi! / Hey, hey, hey!
+shame.mp3   112.412 to 114.112   Beijjat hera! / Look at the embarrassment!
+condition.mp3   157.862 to 161.460   Bike ko haalat! / Look at the state of this bike, and sir still talks big!
+
+Subscribe (33,206 views)
+https://www.youtube.com/shorts/hdTQTPwo30w
+High contextual confidence. The narrator signs off at the end of the video.
+love.mp3   155.995 to 157.974   Maya chha, gang! / Take care, gang! Love you all!
+
+I checked uploader IDs, automatic Nepali word timings, nearby dialogue, waveform boundaries, decoded loudness and peaks. The labels and translations are approximate. I could not verify the speaker or wording by ear. The source recordings retain some road noise. No cloned or synthesized voices. Permission to redistribute the recordings remains unconfirmed.
+
+Each cut uses a 135 Hz high pass, a 7.8 kHz low pass, gentle FFT noise reduction, a 17 ms fade in, a 60 ms fade out and loudness normalization. MP3, mono, 32 kHz, 80 kbps. The decoded clips measured -16.77 to -16.41 LUFS and peaked at or below -1.40 dBTP.

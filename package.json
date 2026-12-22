@@ -1,0 +1,28 @@
+{
+  "name": "rawat-rush",
+  "private": true,
+  "portless": "rawat",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && cp dist/index.html Rawat-Rush.html",
+    "test": "tsx --test tests/*.test.ts",
+    "model": "node scripts/export-rider.mjs && node scripts/export-rider.mjs --natural"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.6",
+    "@fontsource/barlow-condensed": "^5.2.6",
+    "@fontsource/noto-sans-devanagari": "^5.2.6",
+    "runeicons": "0.1.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.28",
+    "@types/three": "0.180.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.20.5",
+    "typescript": "~5.8.3",
+    "vite": "^7.1.7",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
