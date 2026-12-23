@@ -77,7 +77,7 @@ export function createSoundboard(audio:GameAudio,save:Progress) {
     buttons.get(selected)!.setAttribute('aria-pressed','false')
     selected=id
     buttons.get(id)!.setAttribute('aria-pressed','true')
-    if(audio.speaking===id)audio.stopVoice()
+    if(audio.requestedVoice===id)audio.stopVoice()
     else {
       audio.setMuted(false)
       audio.resume()

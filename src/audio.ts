@@ -223,8 +223,13 @@ export class GameAudio {
     this.refresh()
   }
 
-  get speaking(): VoiceId | null {
+  // A pending clip still reserves the channel and can be cancelled.
+  get requestedVoice(): VoiceId | null {
     return this.line?.id ?? null
+  }
+
+  get speaking(): VoiceId | null {
+    return this.line?.source.buffer ? this.line.id : null
   }
 
   get position() {
@@ -247,7 +252,8 @@ export class GameAudio {
     if (!this.mixer) return
     const {ctx, music} = this.mixer
     const volume = this.state === 'soundboard' ? 0 : this.state === 'play' ? .8 : .39
-    music.level.setTargetAtTime(this.line ? volume * .22 : volume, ctx.currentTime, this.line ? .023 : .12)
+    const speaking = this.speaking !== null
+    music.level.setTargetAtTime(speaking ? volume * .22 : volume, ctx.currentTime, speaking ? .023 : .12)
   }
 
   stopVoice() {
@@ -258,8 +264,8 @@ export class GameAudio {
       const now = source.context.currentTime
       gain.gain.setTargetAtTime(0, now, .002)
       source.stop(now + .01)
+      this.mixMusic()
     }
-    this.mixMusic()
   }
 
   voice(id: VoiceId, force = false) {
@@ -270,7 +276,6 @@ export class GameAudio {
     const gain = ctx.createGain()
     const line = {id, source, gain, start: 0}
     this.line = line
-    this.mixMusic()
     void this.buffer(id)!.then(buffer => {
       // A forced replacement or pause can arrive while a clip is decoding.
       if (this.line !== line) return
@@ -285,6 +290,7 @@ export class GameAudio {
       }
       line.start = ctx.currentTime + .012
       source.start(line.start)
+      this.mixMusic()
     }).catch(() => {
       if (this.line === line) this.stopVoice()
     })

@@ -162,7 +162,7 @@ function finish() {
 }
 const lastLine=new Map<VoiceId,VoiceId>()
 function quip(ids:VoiceId[], priority=false) {
-  if(save.muted || (!priority && (ride.time<nextQuip || audio.speaking)))return
+  if(save.muted || (!priority && (ride.time<nextQuip || audio.requestedVoice)))return
   const line=pickLine(ids,lastLine.get(ids[0]))
   lastLine.set(ids[0],line)
   audio.voice(line,priority)
