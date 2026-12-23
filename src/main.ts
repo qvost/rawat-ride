@@ -470,10 +470,22 @@ function frame(now:number) {
   framePending=false
   if(mode==='play'||animatedMenu||(mode==='soundboard'&&audio.requestedVoice))requestFrame()
 }
+function startupFailed(error:unknown,message:string) {
+  console.error(error)
+  el('#loading span').textContent=message
+}
 async function init(){
-  await document.fonts.load('700 28px "Noto Sans Devanagari"','काठमाडौं')
+  try {
+    await document.fonts.load('700 28px "Noto Sans Devanagari"','काठमाडौं')
+  } catch(error) {
+    return startupFailed(error,'Font failed to load. Reload to retry.')
+  }
   world=createWorld(canvas)
-  await world.portraitReady
+  try {
+    await world.portraitReady
+  } catch(error) {
+    return startupFailed(error,'Portrait failed to load. Reload to retry.')
+  }
   wireControls()
   setSound(save.muted)
   selectRider(save.natural)
@@ -485,6 +497,7 @@ async function init(){
   el('#loading').hidden=true
 }
 void init().catch(error=>{
-  console.error(error)
-  el('#loading span').textContent='Enable WebGL 2 and reload to play.'
+  startupFailed(error,canvas.getContext('webgl2')
+    ? 'Game failed to start. Reload to retry.'
+    : 'Enable WebGL 2 and reload to play.')
 })
