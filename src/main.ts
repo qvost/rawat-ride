@@ -25,6 +25,7 @@ const panel={about:el<HTMLDialogElement>('#about'),help:el<HTMLDialogElement>('#
 type Mode='menu'|'garage'|'play'|keyof typeof panel
 let mode:Mode='menu', previous:'menu'|'garage'='menu'
 let ride=new Ride()
+let gesture:{x:number,y:number,id:number}|null=null
 let turn=0, goal=0, selection=0, last=0, targetTime=0, nextQuip=0
 let closeUp=false, zoom=0
 let world:ReturnType<typeof createWorld>
@@ -123,6 +124,8 @@ function start(course:Course='endless') {
 }
 function pause() {
   if(mode!=='play')return
+  if(gesture && canvas.hasPointerCapture(gesture.id))canvas.releasePointerCapture(gesture.id)
+  gesture=null
   el('#trialInfo').hidden=ride.course!=='trial'
   text('trialInfo',ride.deliveries+' of '+trialDrops+' delivered, '+Math.ceil(ride.remaining)+'s left'+(save.bestTimeMs?' · Best '+seconds(save.bestTimeMs):''))
   show('pause')
@@ -368,7 +371,6 @@ function wireControls(){
       }
     }
   })
-  let gesture:{x:number,y:number,id:number}|null=null
   const move=(e:PointerEvent)=>{
     if(!gesture||gesture.id!==e.pointerId)return
     const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
