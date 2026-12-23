@@ -85,6 +85,7 @@ function show(to:Mode) {
   if(active)active.close()
   if(mode==='soundboard')audio.setMuted(save.muted)
   if(to==='soundboard')previous=mode==='garage'?'garage':'menu'
+  if(mode!==to)requestFrame()
   mode=to
   last=performance.now()
   document.body.dataset.mode=mode
@@ -371,7 +372,7 @@ function wireControls(){
       if(e.code==='Escape')exit()
       if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
         goal+=e.code==='ArrowRight'?1:-1
-        rendered=undefined
+        invalidate()
       }
     }
   })
@@ -381,6 +382,7 @@ function wireControls(){
     if(mode==='garage'){
       turn=goal=goal+dx*5/Math.min(660,innerWidth)
       gesture.x=e.clientX
+      invalidate()
     }else if(mode==='play' && Math.max(Math.abs(dx),Math.abs(dy))>22){
       handle(Math.abs(dx)>Math.abs(dy)?dx>0?'ArrowRight':'ArrowLeft':dy<0?'ArrowUp':'ArrowDown')
       gesture=null
@@ -410,7 +412,7 @@ function wireControls(){
   })
   canvas.addEventListener('webglcontextrestored',()=>{
     graphicsLost=false
-    rendered=undefined
+    invalidate()
     el('#resume').removeAttribute('disabled')
     el('#restart').removeAttribute('disabled')
     el('#pauseTitle').textContent='Paused'
@@ -420,13 +422,24 @@ function wireControls(){
     if(document.hidden)pause()
     audio.setMuted(document.hidden||save.muted)
     last=performance.now()
+    if(!document.hidden)invalidate()
   })
 }
 
 let rendered:Mode|undefined
 let angleTime=0, graphicsLost=false
+let framePending=false
+function requestFrame() {
+  if(framePending||graphicsLost)return
+  framePending=true
+  requestAnimationFrame(frame)
+}
+function invalidate() {
+  rendered=undefined
+  requestFrame()
+}
 function frame(now:number) {
-  if(graphicsLost){requestAnimationFrame(frame);return}
+  if(graphicsLost){framePending=false;return}
   const dt=Math.max(0,Math.min((now-last)*.001,.11))
   last=now
   if(mode==='play') {
@@ -442,8 +455,9 @@ function frame(now:number) {
     zoom+=(Number(closeUp)-zoom)*blend
   }
   const menu=mode==='menu'||mode==='garage'||mode==='help'||mode==='about'||mode==='soundboard'
+  const animatedMenu=!reduced.matches&&(mode==='menu'||mode==='garage')
   const rotating=mode==='garage'&&(Math.abs(goal-turn)>.0001||Math.abs(Number(closeUp)-zoom)>.0001)
-  if(rendered!==mode||mode==='play'||rotating||(!reduced.matches&&(mode==='menu'||mode==='garage')&&now-angleTime>=30)){
+  if(rendered!==mode||mode==='play'||rotating||(animatedMenu&&now-angleTime>=30)){
     const fitting=mode==='garage'||(mode==='soundboard'&&previous==='garage')
     if(menu&&!fitting&&rendered!==mode){
       world.fitHome(logo.getBoundingClientRect().bottom,actions.getBoundingClientRect().top)
@@ -452,7 +466,9 @@ function frame(now:number) {
     rendered=mode
     angleTime=now
   }
-  requestAnimationFrame(frame)
+  // advance() can open results during this frame. Coalesce that request until after the draw.
+  framePending=false
+  if(mode==='play'||animatedMenu||(mode==='soundboard'&&audio.requestedVoice))requestFrame()
 }
 async function init(){
   await document.fonts.load('700 28px "Noto Sans Devanagari"','काठमाडौं')
@@ -461,9 +477,9 @@ async function init(){
   wireControls()
   setSound(save.muted)
   selectRider(save.natural)
-  window.addEventListener('resize',()=>{rendered=undefined})
-  document.addEventListener('click',()=>{rendered=undefined})
-  canvas.addEventListener('pointermove',()=>{if(mode==='garage')rendered=undefined})
+  window.addEventListener('resize',invalidate)
+  reduced.addEventListener('change',invalidate)
+  document.addEventListener('click',invalidate)
   show('menu')
   frame(performance.now())
   el('#loading').hidden=true
