@@ -6,8 +6,13 @@ import test from 'node:test'
 const url = process.argv[2]
 if (!url) throw Error('Pass the Vite dev URL')
 
-for (const interruption of ['keyboard pause', 'WebGL recovery']) {
-  test(interruption + ' cancels a held press and accepts fresh gestures', t => {
+for (const {transition, drag} of [
+  {transition: 'menu start', drag: false},
+  {transition: 'menu start', drag: true},
+  {transition: 'keyboard pause', drag: false},
+  {transition: 'WebGL recovery', drag: true},
+]) {
+  test(`${transition} cancels a held ${drag ? 'drag' : 'press'} and accepts fresh gestures`, t => {
     const session = 'rawat-gesture-' + process.pid
     const browser = (...args) => execFileSync('agent-browser', ['--session', session, ...args], {encoding: 'utf8'})
     const inputs = () => JSON.parse(browser('eval', 'window.rideInputs'))
@@ -29,12 +34,15 @@ for (const interruption of ['keyboard pause', 'WebGL recovery']) {
       const track = document.querySelector('#track')
       track.addEventListener('pointerdown', e => { window.held = e.pointerId }, {once: true})
     })()`)
-    browser('click', '#trial')
+    if (transition !== 'menu start') browser('click', '#trial')
     browser('mouse', 'move', '195', '422')
     browser('mouse', 'down')
     const captured = 'document.querySelector("#track").hasPointerCapture(window.held)'
     assert.equal(browser('eval', captured).trim(), 'true')
-    if (interruption === 'keyboard pause') {
+    if (transition === 'menu start') {
+      assert.equal(browser('eval', 'document.body.dataset.mode === "menu"').trim(), 'true')
+      browser('press', 'Enter')
+    } else if (transition === 'keyboard pause') {
       browser('press', 'p')
       browser('wait', '--fn', 'document.querySelector("#break").open')
       browser('press', 'p')
@@ -45,10 +53,13 @@ for (const interruption of ['keyboard pause', 'WebGL recovery']) {
       browser('eval', 'window.loss.restoreContext()')
       browser('wait', '--fn', 'document.querySelector("#break").open && !document.querySelector("#resume").disabled')
       browser('eval', 'document.querySelector("#resume").click()')
-      browser('mouse', 'move', '260', '422')
     }
     browser('wait', '--fn', 'document.body.dataset.mode === "play"')
     const stillCaptured = browser('eval', captured).trim()
+    if (drag) {
+      browser('mouse', 'move', '260', '422')
+      assert.deepEqual(inputs(), [])
+    }
     browser('mouse', 'up')
     assert.deepEqual(inputs(), [])
     assert.equal(stillCaptured, 'false')

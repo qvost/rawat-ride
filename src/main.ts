@@ -103,8 +103,13 @@ function show(to:Mode) {
   if(mode==='garage') selectPaint(selection)
   if(mode!=='play'&&mode!=='garage'&&mode!=='menu')panel[mode].showModal()
 }
+function cancelGesture() {
+  if(gesture && canvas.hasPointerCapture(gesture.id))canvas.releasePointerCapture(gesture.id)
+  gesture=null
+}
 function start(course:Course='endless') {
   if(graphicsLost)return
+  cancelGesture()
   if(mode==='pause')save.collect(ride)
   world.reset()
   ride=new Ride(feedback,undefined,course)
@@ -124,8 +129,7 @@ function start(course:Course='endless') {
 }
 function pause() {
   if(mode!=='play')return
-  if(gesture && canvas.hasPointerCapture(gesture.id))canvas.releasePointerCapture(gesture.id)
-  gesture=null
+  cancelGesture()
   el('#trialInfo').hidden=ride.course!=='trial'
   text('trialInfo',ride.deliveries+' of '+trialDrops+' delivered, '+Math.ceil(ride.remaining)+'s left'+(save.bestTimeMs?' · Best '+seconds(save.bestTimeMs):''))
   show('pause')
