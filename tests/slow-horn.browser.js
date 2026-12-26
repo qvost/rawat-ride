@@ -1,4 +1,4 @@
-// On the web build, start at the title screen in a fresh session with sound on.
+// Start at the title screen in a fresh session with sound on, web or offline.
 // Optionally set window.hornCase to 'fail', 'mute' or 'restart' before running
 // agent-browser eval --stdin < tests/slow-horn.browser.js. Click 60s test ride,
 // then read the result with agent-browser eval 'window.hornCheck'.
@@ -11,7 +11,7 @@ void (window.hornCheck = (async () => {
   const start = AudioBufferSourceNode.prototype.start
   const targets = new WeakMap()
   const voices = []
-  let music, master, release
+  let music, master, release, opening
   const delayed = new Promise(resolve => { release = resolve })
   let requests = 0
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -42,7 +42,10 @@ void (window.hornCheck = (async () => {
     }
     window.fetch = async (...args) => {
       const response = await fetchClip(...args)
-      if (String(args[0]).endsWith('.mp3') && ++requests === 1) {
+      const url = String(args[0])
+      if (!url.endsWith('.mp3') && !url.startsWith('data:audio/')) return response
+      opening ??= url
+      if (url !== opening && ++requests === 1) {
         await delayed
         if (scenario === 'fail') return new Response(null, {status: 503})
       }
@@ -69,10 +72,11 @@ void (window.hornCheck = (async () => {
     if (scenario === 'restart' || scenario === 'mute') {
       button('pause').click()
       button('restart').click()
-      checks.reset = [button('points').textContent, button('coins').textContent, document.querySelector('.health').ariaLabel]
+      checks.reset = [button('points').textContent, button('cargo').textContent, document.querySelector('.health').ariaLabel]
       release()
       await until(() => voices.length >= 2 && music.value < .18)
-      if (voices[0] !== voices[1]) throw Error('Unexpected voice after restart')
+      // The second ride opens with the 1.444s 'start' clip, never the delayed 2.012s horn.
+      if (Math.abs(voices[1].duration - 1.444) > .03) throw Error('Unexpected voice after restart')
     } else {
       release()
       if (scenario === 'fail') {

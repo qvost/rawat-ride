@@ -141,7 +141,7 @@ export function createRider() {
   const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
   const gloss=new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.12})
   const light=new T.MeshBasicMaterial({vertexColors:true})
-  const {chassis,fork,front,rear,hub}=motorcycle(paint,gloss,light)
+  const {chassis,fork,front,rear,hub,setPaint,setBike}=motorcycle(paint,gloss,light)
   const {head,portraitReady,setChase}=portrait(cloth), pack=deliveryBag(cloth)
   const arms=[arm(-1,cloth),arm(1,cloth)]
   root.add(chassis,fork,rear)
@@ -173,25 +173,6 @@ export function createRider() {
     for(const a of arms) a.pose(spine,fork,natural)
   }
 
-  const panels: {colors:T.BufferAttribute,indices:number[]}[]=[]
-  const original = new T.Color(0xff3015)
-  root.traverse(obj=>{
-    if(!(obj instanceof T.Mesh) || (obj.material!==paint && obj.material!==gloss)) return
-    const colors = obj.geometry.getAttribute('color') as T.BufferAttribute
-    const indices:number[]=[]
-    for(let i=0;i<colors.count;i++) {
-      if(colors.getX(i)>.999 && Math.abs(colors.getY(i)-original.g)<.0001 && Math.abs(colors.getZ(i)-original.b)<.0001) indices.push(i)
-    }
-    if(indices.length) panels.push({colors,indices})
-  })
-  function setPaint(hex:number) {
-    const c = new T.Color(hex)
-    for(const {colors,indices} of panels) {
-      for(const i of indices) colors.setXYZ(i,c.r,c.g,c.b)
-      colors.needsUpdate=true
-    }
-  }
-
   let last=0, spin=0
   function update(t:number,speed:number,steer:number,lift:number) {
     const dt=T.MathUtils.clamp(t-last,0,.1)
@@ -210,5 +191,5 @@ export function createRider() {
     for(const a of arms) a.pose(spine,fork,natural)
   }
   update(0,0,0,0)
-  return {root,head,update,setPaint,portraitReady,setNatural,setChase}
+  return {root,head,update,setPaint,setBike,portraitReady,setNatural,setChase}
 }

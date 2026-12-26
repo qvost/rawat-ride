@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Ride, trialSeconds, trialDrops, boostSeconds, maxCharge} from '../src/ride.ts'
-import {Progress, trialPaint} from '../src/progress.ts'
+import {Ride, bikes, kits, trialSeconds, trialDrops, boostSeconds, maxCharge, onRoute} from '../src/ride.ts'
+import {Progress, orderPaint, trialPaint} from '../src/progress.ts'
 
 function runTrial(fps:number) {
   const ride = new Ride(undefined,undefined,'trial')
   while(!ride.finished) {
     const mark=ride.items.find(i=>!i.passed && -i.z<ride.speed*.43 &&
-      (i.kind==='coin' || i.kind==='kakra' || i.kind==='clinic'))
+      onRoute(i.kind))
     if(mark)ride.turn(Math.sign(mark.lane-ride.lane))
     if(ride.ready)ride.rush()
     ride.advance(1/fps)
@@ -63,10 +63,10 @@ test('only a win earns the special paint and a time, separate from the endless b
   assert.deepEqual(save.splitsMs,trial.splitsMs)
 })
 
-test('boost magnet catches coins across lanes but a kakro needs steering',()=>{
+test('boost magnet catches bags across lanes but a kakro needs steering',()=>{
   const ride=new Ride()
   const item={lane:1,z:-2,velocity:0,closest:Infinity,passed:false}
-  ride.items=[{...item,kind:'kakra'},{...item,kind:'coin'}]
+  ride.items=[{...item,kind:'kakra'},{...item,kind:'bag'}]
   ride.charge=maxCharge
   ride.rush()
   ride.advance(.35)
@@ -77,4 +77,52 @@ test('boost magnet catches coins across lanes but a kakro needs steering',()=>{
   assert.equal(ride.kakroPower,true)
   ride.advance(boostSeconds)
   assert.equal(ride.kakroPower,false)
+})
+
+
+test('old coins buy each bike and kit once, while special paint needs five full orders', t=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  let value=JSON.stringify({coins:800,owned:[0,1,2],paint:2,best:12900})
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>value,
+    setItem:(_key:string,data:string)=>{value=data},
+  }})
+  t.after(()=>{
+    if(original)Object.defineProperty(globalThis,'localStorage',original)
+    else Reflect.deleteProperty(globalThis,'localStorage')
+  })
+  const save=new Progress()
+  save.equip(orderPaint)
+  assert.equal(save.paint,2)
+  save.equip(2,'bike')
+  save.equip(2,'kit')
+  assert.equal(save.kit,0)
+  save.equip(1,'kit')
+  assert.equal(save.coins,0)
+  const loaded=new Progress()
+  assert.equal(loaded.bike,2)
+  assert.equal(loaded.kit,1)
+  assert.equal(loaded.best,12900)
+  assert.equal(loaded.paint,2)
+  loaded.equip(0,'bike')
+  loaded.equip(2,'bike')
+  assert.equal(loaded.bike,2)
+  assert.equal(loaded.coins,0)
+  const run=new Ride()
+  run.fullOrders=4
+  loaded.collect(run)
+  assert.equal(loaded.owned.has(orderPaint),false)
+  loaded.collect(runTrial(60))
+  assert.ok(new Progress().owned.has(orderPaint))
+})
+
+test('starting gear applies to every endless start and leaves the timed trial unchanged',()=>{
+  for(const kit of kits){
+    const ride=new Ride(undefined,undefined,'endless',1,bikes[1],kit)
+    assert.equal(ride.ready,kit===kits[2])
+    assert.equal(ride.shield,kit===kits[1])
+    const trial=new Ride(undefined,undefined,'trial',0,bikes[1],kit)
+    assert.equal(trial.charge,0)
+    assert.equal(trial.shield,false)
+  }
 })

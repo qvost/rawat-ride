@@ -4,9 +4,11 @@ Made by [qvost](https://github.com/qvost). See [Siddid Pandey's portfolio](https
 
 [Play Rawat Rush](https://rawat-ride.vercel.app/) in a WebGL 2 browser. Sound starts on your first interaction. For offline play, run `npm run build` after installing the dependencies and open `Rawat-Rush.html`. The file includes all music, voices, models and fonts.
 
-The waveform button opens the [soundboard](checks/soundboard.png). Choose Test ride, Reactions or Gang and tap a recording to preview it. Tap again to stop, or try **Surprise me**. Choose **Set as horn** to play that line during a ride. Previews work while the game is muted. Closing the board restores your sound setting.
+The waveform button opens the [soundboard](checks/race.jpg). Choose Test ride, Reactions, Gang or Race and tap a recording to preview it. Tap again to stop, or try **Surprise me**. Choose **Set as horn** to play that line during a ride. Previews work while the game is muted. Closing the board restores your sound setting.
 
-**Play** starts an endless ride through a fictional Kathmandu. Follow the coins to find gaps in traffic. Green pharmacy gates complete a delivery, restore a heart and increase your multiplier up to 5x. Missing a gate or crashing breaks the streak.
+**Play** starts an endless ride through a fictional Kathmandu. Your bike speeds up as you ride. Follow the blue pharmacy bags for a safe route through traffic. Each bag earns one coin. For five at once, jump a barrier with a gold bag above it.
+
+Ride through a green gate to deliver, recover a heart and build a multiplier up to 5x. Pack eight bags for your first full order, then alternate between 14 and 18. Full orders pay that many extra coins. A partial order still counts as a delivery. Missing a gate keeps your cargo but breaks the streak. Crashing also breaks it.
 
 **60s test ride** gives you one minute to make five deliveries on a repeatable route. A win unlocks Test ride violet. On the next attempt, each delivery shows how far ahead or behind your best run you are.
 
@@ -20,15 +22,31 @@ The waveform button opens the [soundboard](checks/soundboard.png). Choose Test r
 | Pause or resume | P or Escape | Tap pause or Resume |
 | Mute or unmute | M | Tap the speaker |
 
-Time a backflip over a taxi or barrier for triple the normal jump bonus. Steer around buses and vans. Twelve coins charge a boost. A close pass or a clean jump adds two units of charge. Boost attracts coins and launches traffic out of the way. Pick up a kakro to fire the cucumber rockets and keep your saved charge.
+Time a backflip over a taxi or barrier for triple the normal jump bonus. Steer around buses and vans. Twelve bags charge a boost. A close pass or a clean jump adds two units of charge. Boost attracts bags and launches traffic out of the way.
 
-In **Garage**, drag to rotate the bike or use the Rotate button. The magnifier brings the camera up to the rider. Two paints are free, three cost coins and the sixth is the test ride prize. Records, coins, paint and sound preferences stay in the current browser when local storage is available.
+The road offers all four powers before a repeat.
+
+- **Neutral glide** gives you wings for 6.4 seconds. Steer into the gate as the bike dips.
+- **Maya shield** takes one hit and protects your streak.
+- **Bhanja magnet** pulls in bags from all lanes for seven seconds and doubles their coin payout.
+- **Kakro rockets** give you a free boost and keep your saved charge.
+
+In the [garage](checks/garage-gt.jpg), drag to rotate the bike or tap Rotate. The magnifier brings the camera up to the rider. Preview any bike or paint before buying it. You keep your purchases and can equip them again for free.
+
+| Unlock | Coins | Effect |
+| --- | ---: | --- |
+| Galli Dirt | 150 | Earn three extra coins each time you jump over traffic. |
+| Ring Road GT | 350 | Earn two extra coins per smash. |
+| Maya pass | 450 | Start each endless ride with a shield. |
+| Full tank | 650 | Start each endless ride ready to boost. |
+
+Choose one piece of starting gear at a time. The timed route ignores starting gear. Two paints are free, three cost coins, and you can earn Bhanja mint by completing five full orders across rides. Records, coins, unlocks, equipment and sound preferences stay in the current browser when local storage is available.
 
 ## Rider and recordings
 
 The [Natural rider](models/rawat-natural.glb) uses a shaped head mesh with a face texture adapted from the supplied portrait. The other photos informed the hair, white coat, shirt, striped trousers, shoes and build. The side and back views are estimates. The [Arcade rider](models/rawat.glb) exaggerates the head proportions. Both GLBs include the motorcycle and four animated poses, Idle, Ride, Jump and Bank. The rig uses articulated parts. [Compare the two models](checks/riders.jpg) or [inspect the face](checks/close-up.png).
 
-The 24 voice clips are excerpts from seven Rawat Pharmacy uploads on YouTube. The test ride request starts the challenge. A close pass by a taxi can trigger "Agadi taxi!" The cucumber line plays when you pick up the kakro and fire the rockets. The clips retain some street noise. No speech was synthesized. See [timestamps and sources](src/voices/sources.txt) and [the three exclusions](checks/voice-notes.md). Selection used the channel, view counts, automatic captions and waveforms. Speaker identity and wording have not been independently verified by ear. Instagram and Facebook Reels were inaccessible, so this selection does not cover every upload.
+The 32 voice clips are excerpts from seven Rawat Pharmacy uploads on YouTube. The game rotates recordings for 22 situations and remembers recent lines across restarts. A close pass, a full order and a last-heart crash can all prompt different reactions. The clips retain some street noise. No speech was synthesized. See [timestamps and sources](src/voices/sources.txt) and [the three exclusions](checks/voice-notes.md). Selection used the channel, view counts, automatic captions and waveforms. Speaker identity and wording have not been independently verified by ear. Instagram and Facebook Reels were inaccessible, so this selection does not cover every upload.
 
 This is an unofficial fan game. Permission to redistribute the recordings and likeness has not been verified. Both builds include third-party licenses and audio credits in the HTML credits element.
 
@@ -37,16 +55,18 @@ This is an unofficial fan game. Permission to redistribute the recordings and li
 Use Node.js 22.12 or later and npm. Run `npm ci` to install locked dependencies. The source uses TypeScript, Three.js and Vite.
 
 - `npm run dev` starts Vite. For a named local site use `portless rawat npm run dev`.
-- `npm test` runs focused checks for scoring, charge, crashes, route safety, the time limit, saved records, paint unlocks, reaction variety and soundboard coverage.
+- `npm test` runs focused checks for scoring, charge, crashes, route safety, the time limit, saved records, purchases, speed, power-ups, reaction variety and soundboard coverage.
 - `npm run build` checks types and creates both the web build in `dist/` and the standalone `Rawat-Rush.html`.
 - `npm run build:site` checks types and builds only the website. `npm run build:offline` creates only the standalone game.
 - `npm run model` exports both riders and reloads each GLB to compare animated poses. It requires agent-browser and local Chromium.
 
 ## Static hosting
 
-Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and caches files with content hashes under `/assets/`. The two opening lines ship with the game. The other 22 recordings load when a ride triggers them or when you open their soundboard tab. This defers 419,288 bytes of MP3 audio until needed.
+Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and caches files with content hashes under `/assets/`. The two opening lines ship with the game. The other 30 recordings load when a ride triggers them or when you open their soundboard tab. This defers 581,640 bytes of MP3 audio until needed.
 
 ## Checks
+
+See the [delivery, garage and sound checks](checks/shift.md) for this build. The images, measurements and video below document earlier builds.
 
 The game uses an original course, artwork, controls and scoring. The linked Rawat Run game informed the riding theme. The BLANK examples I inspected used page layouts that would have reduced space for steering. The game keeps controls over the full scene.
 

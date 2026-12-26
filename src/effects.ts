@@ -6,7 +6,9 @@ const gold = new T.Color(0xffbd05), sunshine = new T.Color(0xffeb3d)
 const white = new T.Color(0xfffee1), hot = new T.Color(0xff5418), red = new T.Color(0xff2541)
 const aqua = new T.Color(0x00ebff), blue = new T.Color(0x007aff), lime = new T.Color(0xc9ff3d)
 const confetti = [aqua, sunshine, red, new T.Color(0x09e688), white, blue, new T.Color(0xff429e)]
-const coins = [gold, sunshine, white], impact = [hot, red, sunshine, white]
+const parcels = [aqua, blue, white], bonus = [gold,sunshine,white]
+const maya = [red,white,confetti[6]], magnet = [new T.Color(0xc55cff),white,red]
+const impact = [hot, red, sunshine, white]
 const charged = [aqua, white, blue], cucumber = [lime, white, gold]
 const rocketGreen = new T.Color(0x79ff05)
 const capacity = 192, history = 24
@@ -83,8 +85,15 @@ export function createEffects() {
   function event(name:EventName, r:Ride, item?:Item) {
     const x=item ? item.lane*laneWidth : r.x
     switch(name) {
-      case 'coin':
-        spray(r,'glint',10,coins,x,1.07,item?.z ?? -.9,4.4)
+      case 'bag':
+      case 'gold':
+        spray(r,'glint',name==='bag'?8:17,name==='bag'?parcels:bonus,r.magnet?r.x:x,r.y+1.07,item?.z ?? -.9,4.4)
+        break
+      case 'save':
+      case 'maya':
+      case 'express':
+      case 'neutral':
+        spray(r,'glint',24,name==='express'?magnet:name==='neutral'?bonus:maya,r.x,r.y+1.18,-.46,6)
         break
       case 'kakra':
         spray(r,'glint',18,cucumber,x,1.42,-.74,6)
@@ -102,7 +111,7 @@ export function createEffects() {
         spray(r,'spark',27,charged,r.x,r.y+.55,.63,7.1)
         break
       case 'jump':
-        spray(r,'spark',9,coins,r.x,.21,.58,3.8)
+        spray(r,'spark',9,bonus,r.x,.21,.58,3.8)
         break
       case 'clear':
       case 'near':

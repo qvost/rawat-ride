@@ -1,7 +1,14 @@
-import type {VoiceId} from './lines'
+import ScoreWorker from './score-worker?worker&inline'
+import {renderScore} from './score'
+import {hz, mix, noise, rate, sample, tau} from './samples'
+import {Dialogue, type Reaction, type VoiceId} from './lines'
 
 type Mode = 'menu' | 'play' | 'pause' | 'end' | 'soundboard'
-type Cue = 'coin' | 'hit' | 'jump' | 'boost' | 'near' | 'start' | 'finish' | 'click' | 'delivery' | 'shield'
+type Cue = 'bag' | 'hit' | 'jump' | 'boost' | 'near' | 'start' | 'finish' | 'click' | 'delivery' | 'shield'
+  | 'maya' | 'neutral' | 'express'
+
+const incidental = new Set<Reaction>(['near', 'flip', 'clear', 'ready', 'packed'])
+const staleAfter = 1.2
 
 const voiceUrls = import.meta.glob<string>('./voices/*.mp3', { query: '?url', eager: true, import: 'default' })
 
@@ -11,109 +18,28 @@ async function decodeClip(ctx: AudioContext, id: VoiceId) {
   return ctx.decodeAudioData(await response.arrayBuffer())
 }
 
-const rate = 16000
-const tau = 2 * Math.PI
-const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
-const noise = () => Math.random() * 2 - 1
-const { sin, exp } = Math
+const {sin, exp} = Math
 
-function sample(seconds: number, wave: (time: number) => number) {
-  const data = new Float32Array(Math.ceil(seconds * rate))
-  for (let i = 0; i < data.length; i++) {
-    data[i] = wave(i / rate) * Math.min(1, i / 24, (data.length - i - 1) / 160)
-  }
-  return data
-}
-
-function mix(out: Float32Array, sound: Float32Array, at: number, gain: number) {
-  let pos = Math.round(at * rate)
-  for (let i = 0; i < sound.length; i++) {
-    if (pos >= out.length) pos -= out.length
-    out[pos++] += gain * sound[i]
-  }
-}
-
-// Six eighth notes per bar. A short plucked call leaves the end of the phrase to the flute.
-const tune = [
-  [74, 0, 76, 78, 0, 81], [83, 81, 78, 76, 0, 74], [71, 0, 74, 78, 76, 74], [76, 0, 0, 69, 71, 73],
-  [74, 0, 76, 78, 0, 81], [83, 0, 81, 86, 0, 83], [81, 78, 76, 74, 0, 71], [74, 0, 0, 0, 69, 71],
-  [74, 76, 78, 83, 0, 81], [78, 0, 74, 76, 0, 78], [79, 0, 78, 76, 74, 71], [69, 0, 0, 0, 71, 73],
-  [74, 78, 81, 83, 0, 86], [83, 0, 81, 79, 78, 76], [81, 0, 78, 76, 0, 73], [74, 0, 0, 0, 0, 0],
-]
-const roots = [38, 35, 43, 45, 38, 43, 45, 38, 35, 35, 40, 45, 38, 43, 45, 38]
-
-// Render once so missed animation frames and busy phones can't move the beat.
+// Prepare the loop alongside the first WebGL frame, even in the offline file.
 async function score() {
-  // Prepare in short batches so the first tap only has to unlock the mixer.
-  const yieldTask = () => new Promise<void>(resolve => setTimeout(resolve, 0))
-  await yieldTask()
-  const beat = 1 / 6
-  const track = new AudioBuffer({numberOfChannels: 2, length: 32 * rate, sampleRate: rate})
-  const left = track.getChannelData(0)
-  const right = track.getChannelData(1)
-  const low = sample(.31, t => exp(-14*t) * sin(tau * (68*t + 1.9*(1-exp(-40*t)))))
-  const high = sample(.18, t => exp(-23*t) * (sin(tau*212*t) + .34*sin(tau*334*t) + .76*noise()*exp(-70*t)))
-  let last = 0
-  const shaker = sample(.09, t => {
-    const prev = last
-    last = noise()
-    return (last - prev) * exp(-36*t)
-  })
-  const strings = new Map<number, Float32Array>()
-  const pluck = (note: number) => {
-    const cached = strings.get(note)
-    if (cached) return cached
-    const f = tau * hz(note)
-    const data = sample(.55, t => {
-      const phase = t * f + .22 * (1 - exp(-85*t))
-      return (sin(phase) + .48*sin(phase*2.003) + .38*sin(phase*3.012)*exp(-14*t) + .1*noise()*exp(-110*t)) * exp(-8*t)
+  type Stereo = Awaited<ReturnType<typeof renderScore>>
+  let worker: Worker | undefined
+  let channels: Stereo
+  try {
+    const task = new ScoreWorker()
+    worker = task
+    channels = await new Promise<Stereo>((resolve, reject) => {
+      task.onmessage = (event: MessageEvent<Stereo>) => resolve(event.data)
+      task.onerror = event => { event.preventDefault(); reject(event.error) }
     })
-    strings.set(note, data)
-    return data
+  } catch {
+    channels = await renderScore(false)
+  } finally {
+    worker?.terminate()
   }
-  const bass = new Map<number, Float32Array>()
-  for (const root of new Set(roots)) {
-    const f = tau * hz(root)
-    bass.set(root, sample(.43, t => (sin(f*t) + .3*sin(f*t*2)) * exp(-5*t) * Math.min(1, 88*t)))
-  }
-  for (let bar = 0; bar < 32; bar++) {
-    await yieldTask()
-    const phrase = bar % 16
-    const notes = tune[phrase]
-    const root = roots[phrase]
-    const full = bar >= 8 && bar < 24
-    const fill = bar % 8 === 7
-    const flute = bar >= 16 && (phrase < 8 || phrase % 4 > 1)
-    for (let step = 0; step < 6; step++) {
-      const at = bar + step * beat
-      const accent = step % 3 === 0
-      for (const channel of [left, right]) {
-        if (accent) mix(channel, bass.get(root)!, at, step ? .12 : .16)
-        if (step === 0 || step === 4 || (full && step === 2)) mix(channel, low, at, step ? .15 : .27)
-        if (step === 3 || step === 1 || (fill && step === 5)) mix(channel, high, at, step === 3 ? .16 : .08)
-        if (full || !accent) mix(channel, shaker, at + .01, step === 2 ? .05 : .026)
-        if (fill && step > 2) mix(channel, high, at + beat/2, .11)
-        if (step === 2 || step === 5) {
-          mix(channel, pluck(root + 24), at + .012, .052)
-          mix(channel, pluck(root + 31), at + .02, .04)
-        }
-      }
-      const note = notes[step]
-      if (!note) continue
-      let duration = 1
-      while (step + duration < notes.length && !notes[step + duration]) duration++
-      const f = tau * hz(note)
-      const lead = flute ? sample(duration * beat, t => {
-        const p = f*t + .38*exp(-63*t) + .23*sin(tau*5.3*t)
-        return (sin(p) + .16*sin(2*p) + .04*noise()) * Math.min(1, 38*t, (duration*beat-t)*16) * exp(-1.6*t)
-      }) : pluck(note)
-      const strength = flute ? .098 : accent ? .145 : .118
-      mix(left, lead, at, strength)
-      mix(right, lead, at + .003, strength * .94)
-      mix(right, lead, at + beat*1.5, strength * .19)
-      mix(left, lead, at + beat*3, strength * .09)
-    }
-  }
+  const track = new AudioBuffer({numberOfChannels: 2, length: channels.left.length, sampleRate: rate})
+  track.copyToChannel(channels.left, 0)
+  track.copyToChannel(channels.right, 1)
   return track
 }
 
@@ -149,7 +75,24 @@ function cueBuffer(ctx: AudioContext, cue: Cue) {
     notes.forEach((note, i) => sweep(hz(note), hz(note), .32, gain, i*interval))
   }
   switch (cue) {
-    case 'coin': chime([81, 88], .047, .19); break
+    case 'bag':
+      // Short paper rustle and a soft pop, even in a fast string of pickups.
+      sweep(145, 74, .084, .085, 0, 2.2)
+      sweep(490, 750, .12, .132, .015)
+      break
+    case 'maya':
+      sweep(160, 85, .18, .3)
+      sweep(199, 112, .22, .24, .15)
+      chime([78, 86, 90], .074, .16)
+      break
+    case 'neutral':
+      sweep(510, 114, .55, .18, 0, 1.7)
+      sweep(204, 68, .14, .21, .09, 1.8)
+      break
+    case 'express':
+      sweep(144, 1030, .38, .16, 0, 1.3)
+      sweep(288, 1640, .44, .13, .1, 1.1)
+      break
     case 'shield': chime([76, 81, 86, 90], .05, .18); break
     case 'delivery': chime([78, 81, 83, 86, 90], .085, .22); break
     case 'finish': chime([74, 78, 81, 86, 83, 86], .12, .26); break
@@ -193,12 +136,15 @@ export class GameAudio {
   private state: Mode = 'menu'
   private revs = 0
   private boosting = false
-  private lastCoin = -1
+  private lastBag = -1
   private streak = 0
   private cues = new Map<Cue, AudioBuffer>()
   private effects = new Set<AudioBufferSourceNode>()
   private decoded = new Map<VoiceId, Promise<AudioBuffer>>()
-  private line?: { id: VoiceId; source: AudioBufferSourceNode; gain: GainNode; start: number }
+  private dialogue = new Dialogue()
+  private nextReaction = 0
+  private nextTaxi = 0
+  private line?: { id: VoiceId; cue?: Reaction; source: AudioBufferSourceNode; gain: GainNode; start: number; requested: number }
 
   resume(preview = false) {
     if ((this.muted && !preview) || !this.soundtrack) return
@@ -268,17 +214,40 @@ export class GameAudio {
     }
   }
 
-  voice(id: VoiceId, force = false) {
+  react(cue: Reaction) {
+    if (!this.mixer || this.muted || (this.state !== 'play' && this.state !== 'end')) return
+    const now = this.mixer.ctx.currentTime
+    if (cue === 'start') this.nextTaxi = 0
+    else if (this.state === 'play') {
+      if (cue === 'taxi' && now < this.nextTaxi) return
+      if (now < this.nextReaction + (incidental.has(cue) ? 1.5 : 0)) return
+      // Never talk over the player's horn or interrupt speech with another road event.
+      if (this.line) {
+        if (!this.line.cue || this.line.source.buffer) return
+        const upgrade = incidental.has(this.line.cue) && !incidental.has(cue)
+        if (!upgrade && now - this.line.requested <= staleAfter) return
+      }
+    }
+    this.voice(this.dialogue.pick(cue), true, cue)
+  }
+
+  voice(id: VoiceId, force = false, cue?: Reaction) {
     if (!this.mixer || this.muted || this.state === 'pause' || (this.line && !force)) return
     this.stopVoice()
     const {ctx, master} = this.mixer
     const source = ctx.createBufferSource()
     const gain = ctx.createGain()
-    const line = {id, source, gain, start: 0}
+    const line = {id, cue, source, gain, requested: ctx.currentTime, start: 0}
     this.line = line
     void this.buffer(id)!.then(buffer => {
       // A forced replacement or pause can arrive while a clip is decoding.
       if (this.line !== line) return
+      // Compiling the first chase frame can delay the inline greeting on slower devices.
+      const deadline = cue === 'start' ? 3 : staleAfter
+      if (cue && this.state === 'play' && ctx.currentTime - line.requested > deadline) {
+        this.stopVoice()
+        return
+      }
       source.buffer = buffer
       source.connect(gain).connect(master)
       source.onended = () => {
@@ -290,6 +259,11 @@ export class GameAudio {
       }
       line.start = ctx.currentTime + .012
       source.start(line.start)
+      if (this.state === 'play' || this.state === 'end') {
+        this.dialogue.heard(id, cue)
+        if (cue === 'taxi') this.nextTaxi = line.start + 10
+        this.nextReaction = line.start + Math.max(2.5, buffer.duration + (cue ? .55 : 1))
+      }
       this.mixMusic()
     }).catch(() => {
       if (this.line === line) this.stopVoice()
@@ -326,20 +300,20 @@ export class GameAudio {
     if (!this.mixer || this.muted || this.state === 'pause') return
     const {ctx, master} = this.mixer
     const now = ctx.currentTime
-    if (event === 'coin') {
-      if (now - this.lastCoin < .035) return
-      this.streak = now - this.lastCoin < .55 ? (this.streak + 1) % 5 : 0
-      this.lastCoin = now
+    if (event === 'bag') {
+      if (now - this.lastBag < .035) return
+      this.streak = now - this.lastBag < .55 ? (this.streak + 1) % 5 : 0
+      this.lastBag = now
     }
     if (this.effects.size >= 12) {
-      if (event === 'coin' || event === 'near' || event === 'click') return
+      if (event === 'bag' || event === 'near' || event === 'click') return
       const first = this.effects.values().next().value
       if (first) { first.stop(); this.effects.delete(first) }
     }
     const source = ctx.createBufferSource()
     source.buffer = this.cues.get(event) ?? cueBuffer(ctx, event)
     this.cues.set(event, source.buffer)
-    if (event === 'coin') source.playbackRate.value = 2 ** ([0, 2, 5, 7, 9][this.streak] / 12)
+    if (event === 'bag') source.playbackRate.value = 2 ** ([0, 2, 5, 7, 9][this.streak] / 12)
     if (event === 'hit' || event === 'near') source.playbackRate.value = .94 + Math.random()*.12
     source.connect(master)
     this.effects.add(source)

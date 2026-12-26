@@ -4,6 +4,7 @@ import {daylight} from './daylight'
 import {createStreet} from './street'
 import {objects,shadowMap} from './pickups'
 import {clamp,jumpSeconds,type Ride,type EventName,type Item} from './ride'
+import {createGear} from './gear'
 import {createEffects} from './effects'
 
 export function createWorld(canvas:HTMLCanvasElement) {
@@ -15,7 +16,8 @@ export function createWorld(canvas:HTMLCanvasElement) {
   const fog=scene.fog=new T.FogExp2(0xfff4d9,.021)
   const shadowTex=shadowMap(), models=objects(shadowTex)
   const effects=createEffects()
-  rider.root.add(effects.rockets)
+  const gear=createGear()
+  rider.root.add(effects.rockets,gear.root)
   scene.add(effects.root)
   const shadow=new T.Mesh(new T.PlaneGeometry(1.52,3.36).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}))
   // Flip around the combined center of mass, not the contact patch.
@@ -80,6 +82,7 @@ export function createWorld(canvas:HTMLCanvasElement) {
     light.update(r.meters,menu,aspect)
     models.root.visible=!menu
     effects.root.visible=!menu&&!still
+    gear.update(r,menu,still)
     effects.rockets.visible=!menu&&r.kakroPower
     camera.zoom=1
     if(camera.view?.enabled)camera.clearViewOffset()
@@ -124,22 +127,22 @@ export function createWorld(canvas:HTMLCanvasElement) {
       const narrow=clamp((1.05-aspect)/.62,0,1)
       const z=6+2.4*narrow
       camera.fov=56+11*narrow+(still?0:boost*9)
-      camera.position.set(follow*(.62+.12*narrow)+shake*Math.sin(t*76),4.13+narrow*.53+r.y*.22+shake*Math.cos(t*57),z)
-      camera.lookAt(look*(.51+.08*narrow)+street.bend.value*80,1.16+r.y*.13,-5.8)
+      camera.position.set(follow*(.62+.12*narrow)+shake*Math.sin(t*76),4.13+narrow*.53+r.y*.22+r.lift*.56+shake*Math.cos(t*57),z)
+      camera.lookAt(look*(.51+.08*narrow)+street.bend.value*80,1.16+r.y*.13+r.lift*.17,-5.8)
       if(!still) camera.rotateZ(target*.029)
       const u=r.jumpTime/jumpSeconds
-      const pitch=(u-.5)*.69*Math.min(1,r.y*2)
+      const pitch=r.lift>.01?.09:(u-.5)*.69*Math.min(1,r.y*2)
       const roll=still ? 0 : r.flip*r.flip*(3-2*r.flip)*Math.PI*2
       bike.position.set(r.x,1.04+r.y,0)
       bike.rotation.set(pitch+roll+boost*.052,-target*.18,-target*.38,'YZX')
-      rider.update(r.time,r.speed,target,r.y/2.2)
-      models.update(r,street.bend.value)
+      rider.update(r.time,r.speed,target,Math.min(1,r.y/2.2))
+      models.update(r,street.bend.value,still)
       if (!still) effects.update(r,bike.quaternion)
     }
     camera.updateProjectionMatrix()
     shadow.position.set(bike.position.x,.016,bike.position.z)
     shadow.rotation.y=bike.rotation.y
-    shadow.material.opacity=.98-.25*(bike.position.y-1.04)
+    shadow.material.opacity=Math.max(.21,.98-.25*(bike.position.y-1.04))
     renderer.render(scene,camera)
   }
   return {render,rider,fitHome,portraitReady:rider.portraitReady,event,reset:effects.reset}

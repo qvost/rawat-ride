@@ -1,4 +1,4 @@
-Game selection: 24 cuts from seven uploads. The three marked EXCLUDED were reviewed and left out of the build.
+Game selection: 32 cuts from seven uploads. The three marked EXCLUDED were reviewed and left out of the build.
 
 Short excerpts from public uploads by @Rawatpharmacy on YouTube, channel UCYy2F6FETXrv9SlNt8_COqg. View counts are snapshots from December 22, 2026. They refer to the full videos. Times are seconds from each video's start.
 
@@ -103,3 +103,29 @@ love.mp3   155.995 to 157.974   Maya chha, gang! / Take care, gang! Love you all
 I checked uploader IDs, automatic Nepali word timings, nearby dialogue, waveform boundaries, decoded loudness and peaks. The labels and translations are approximate. I could not verify the speaker or wording by ear. The source recordings retain some road noise. No cloned or synthesized voices. Permission to redistribute the recordings remains unconfirmed.
 
 Each cut uses a 135 Hz high pass, a 7.8 kHz low pass, gentle FFT noise reduction, a 17 ms fade in, a 60 ms fade out and loudness normalization. MP3, mono, 32 kHz, 80 kbps. The decoded clips measured -16.77 to -16.41 LUFS and peaked at or below -1.40 dBTP.
+
+Eight more riding reactions, December 26, 2026. All three uploads belong to @Rawatpharmacy, channel UCYy2F6FETXrv9SlNt8_COqg. Times are seconds from the start of each upload.
+
+On Neutral to Rawat Pharmacy
+https://www.youtube.com/watch?v=ceXGDDC9eyc
+The rider tries to coast to the pharmacy. He decides when to accelerate, reacts to a taxi ahead and doubts he can make it in neutral.
+push.mp3      19.397 to  21.103   Yahibata pelnu parchha yaar! / Gotta floor it from here, man!
+somehow.mp3   78.185 to  79.802   Jaso taso hane! / Somehow I pulled it off!
+neutral.mp3  104.678 to 106.439   Neutral ma pugdaina hola ke! / I probably won't make it in neutral!
+
+Fz V.3 Vs Ronin 225 race .
+https://www.youtube.com/shorts/MdJ80pj_-M0
+The rider chases a faster motorcycle and calls out several times. He wonders if the other rider can hear him.
+speed.mp3      7.287 to   9.252   Katro daudako ho be! / Why's he going so fast?
+wait.mp3      12.405 to  14.642   Pakh na, pakh! Pakh na, pakh! / Wait, wait! Wait, wait!
+ears.mp3      66.264 to  69.062   Kasto nasunne bhai raichha. Kaan chha ki yesko? / Why won't he listen? Does he even have ears?
+
+Rawat Pharmacy
+https://www.youtube.com/shorts/MVdntdRfGRM
+The apology ends before the reply around 32.08 seconds. Later, the rider explains a turn during the test ride.
+sorry.mp3     29.711 to  31.948   Sorry yaar, maile dherai kudaye kya ho hai? / Sorry, man. Was I going too fast?
+turn.mp3      97.000 to  98.172   Ma ta ghumauna lako ho! / I was just trying to turn!
+
+The wording and translations are estimates from automatic Nepali captions and nearby dialogue. I checked the uploader ID, inspected each cut on a spectrogram and compared the decoded audio with the source waveform. Each start aligned within 0.25 ms after compensation for filter delay. I could not confirm the speaker or the words by ear. These are original recordings with some road noise. Redistribution permission remains unconfirmed.
+
+These eight clips use the same filters, fades and MP3 settings as the December 23 clips. Decoded loudness ranged from -16.72 to -16.50 LUFS. The highest true peak was -1.79 dBTP.

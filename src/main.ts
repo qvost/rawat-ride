@@ -1,8 +1,8 @@
 import {GameAudio} from './audio'
-import {pickLine, type VoiceId} from './lines'
+import type {Reaction} from './lines'
 import {createSoundboard} from './soundboard'
-import {paints, Progress, trialPaint} from './progress'
-import {Ride, maxCharge, boostSeconds, trialDrops, type Course, type EventName, type Item} from './ride'
+import {paints, Progress, trialPaint, orderPaint, ordersToUnlock} from './progress'
+import {Ride, bikes, kits, powers, maxCharge, boostSeconds, glideSeconds, expressSeconds, trialDrops, type Course, type EventName, type Item} from './ride'
 import {createWorld} from './world'
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!
@@ -26,12 +26,14 @@ type Mode='menu'|'garage'|'play'|keyof typeof panel
 let mode:Mode='menu', previous:'menu'|'garage'='menu'
 let ride=new Ride()
 let gesture:{x:number,y:number,id:number}|null=null
-let turn=0, goal=0, selection=0, last=0, targetTime=0, nextQuip=0
+let turn=0, goal=0, selection=0, last=0, targetTime=0
+let shop:'bike'|'paint'|'kit'|'rider'='bike'
 let closeUp=false, zoom=0
 let world:ReturnType<typeof createWorld>
 const prompt=el('#prompt'), impact=el('#impact'), boost=el<HTMLButtonElement>('#power')
 const life=el('.health'), horn=el('#horn')
 const scoreboard=el('.scoreboard'), mult=el('#mult'), fill=el('#fill')
+const order=el('#order'), shield=el('#shield'), glide=el('#glide'), express=el('#express')
 const paintMenu=el('.paint-menu')
 const logo=el('#home h1'), actions=el('#home .actions')
 life.append(life.children[0].cloneNode(true),life.children[0].cloneNode(true))
@@ -51,9 +53,16 @@ function syncHud() {
   const trial=ride.course==='trial'
   text('points',trial?Math.ceil(ride.remaining)+'s':number(ride.score))
   scoreboard.classList.toggle('urgent',trial && ride.remaining<=10)
-  text('coins',ride.coins)
+  text('cargo',Math.min(ride.cargo,ride.target)+'/'+ride.target)
+  order.classList.toggle('packed',ride.packed)
+  if(shield.hidden===ride.shield)shield.hidden=!ride.shield
+  if(glide.hidden===!!ride.glide)glide.hidden=!ride.glide
+  if(express.hidden===!!ride.express)express.hidden=!ride.express
+  if(ride.glide)glide.style.setProperty('--left',String(ride.glide/glideSeconds))
+  if(ride.express)express.style.setProperty('--left',String(ride.express/expressSeconds))
   text('drops',trial?ride.deliveries+'/'+trialDrops:ride.deliveries)
   text('km',Math.round(3.6*ride.speed))
+  text('coins',number(ride.coins))
   const hideMult=trial||ride.streak===0
   if(mult.hidden!==hideMult)mult.hidden=hideMult
   text('mult','×'+ride.multiplier)
@@ -98,10 +107,11 @@ function show(to:Mode) {
   if(mode==='soundboard')board.open()
   if(mode==='menu') {
     turn=goal=0
+    world.rider.setBike(save.bike)
     world.rider.setPaint(paints[save.paint].color)
     text('best',number(save.best))
   }
-  if(mode==='garage') selectPaint(selection)
+  if(mode==='garage') preview(selection)
   if(mode!=='play'&&mode!=='garage'&&mode!=='menu')panel[mode].showModal()
 }
 function cancelGesture() {
@@ -113,26 +123,28 @@ function start(course:Course='endless') {
   cancelGesture()
   if(mode==='pause')save.collect(ride)
   world.reset()
-  ride=new Ride(feedback,undefined,course)
+  ride=new Ride(feedback,undefined,course,save.runs,bikes[save.bike],kits[save.kit])
   document.body.dataset.course=course
-  nextQuip=0
   targetTime=0
   impact.hidden=true
+  world.rider.setBike(save.bike)
   world.rider.setPaint(paints[save.paint].color)
   formatHealth()
   syncHud()
   show('play')
   audio.resume()
   audio.sfx('start')
-  audio.voice(course==='trial'||save.runs%2===0?'test-ride':'start',true)
+  audio.react('start')
   if(course==='trial')announce(save.bestTimeMs?'5 drops · Beat '+seconds(save.bestTimeMs):'5 deliveries in 60s!', 'good',2.45)
-  else if(!save.runs)announce(touch.matches?'Swipe to steer':'Steer with ← and →','',2.25)
+  else if(!save.runs)announce(touch.matches?'Swipe toward the blue bags':'Follow the bags with ← and →','',2.25)
+  else announce('Pack '+ride.target+' bags for the clinic','',1.8)
 }
 function pause() {
   if(mode!=='play')return
   cancelGesture()
   el('#trialInfo').hidden=ride.course!=='trial'
   text('trialInfo',ride.deliveries+' of '+trialDrops+' delivered, '+Math.ceil(ride.remaining)+'s left'+(save.bestTimeMs?' · Best '+seconds(save.bestTimeMs):''))
+  text('orderInfo',ride.coins+' coins · '+ride.fullOrders+' full order'+(ride.fullOrders===1?'':'s'))
   show('pause')
 }
 function resume() {
@@ -147,15 +159,19 @@ function exit() {
 function finish() {
   const best=ride.score>save.best
   const trial=ride.course==='trial'
+  const unlockMint=!save.owned.has(orderPaint) && save.fullOrders+ride.fullOrders>=ordersToUnlock
   const firstWin=ride.won&&!save.bestTimeMs
   const faster=firstWin||Math.round(ride.time*1000)<save.bestTimeMs
   save.collect(ride)
   show('end')
   audio.sfx('finish')
-  audio.voice(ride.won?'finally':save.runs%2?'bye':'love',true)
+  audio.react(ride.won?'win':trial&&ride.hearts?'timeout':'end')
   text('endTitle',ride.won?'Back in time!':trial&&ride.hearts?"Time's up!":'Bye, tata gang!')
   text('distance',number(Math.floor(ride.meters))+' m')
   text('earned',ride.coins)
+  text('orders',unlockMint?'Bhanja mint unlocked!':save.owned.has(orderPaint)
+    ? ride.fullOrders+' full order'+(ride.fullOrders===1?'':'s')+' · '+ride.bags+' bags'
+    : Math.min(save.fullOrders,ordersToUnlock)+'/'+ordersToUnlock+' full orders for Bhanja mint')
   text('delivered',ride.deliveries)
   if(trial){
     text('score',ride.won?seconds(Math.round(ride.time*1000)):ride.deliveries+'/'+trialDrops)
@@ -165,67 +181,99 @@ function finish() {
   }
   text('score',number(ride.score))
   text('recordScore',best?'New best!':'Best '+number(save.best))
-  const plural=(n:number,word:string)=>n+' '+word+(n===1?'':'s')
-  text('recap',ride.smashes && ride.kakros ? plural(ride.kakros,'kakro')+' eaten. '+plural(ride.smashes,'vehicle')+' sent into orbit.' : ride.smashes ? plural(ride.smashes,'vehicle')+' sent into orbit.' : ride.stunts ? plural(ride.stunts,'backflip')+'. Still no brakes.' : ride.deliveries ? 'Deliveries done. Bike chai khai?' : 'Sir, can I get one more test ride?')
+  const recap=ride.kakros && ride.smashes?'Kakro Airlines. The landing costs extra.'
+    :ride.smashes?'Sir, the road is clear now.'
+    :ride.stunts?'I was just trying to turn, sir.'
+    :ride.fullOrders?'Bags delivered. Has anyone seen the bike?'
+    :ride.deliveries?'Next time, fill the order for a bigger tip.'
+    :'Sir, can I get one more test ride?'
+  text('recap',recap)
 }
-const lastLine=new Map<VoiceId,VoiceId>()
-function quip(ids:VoiceId[], priority=false) {
-  if(save.muted || (!priority && (ride.time<nextQuip || audio.requestedVoice)))return
-  const line=pickLine(ids,lastLine.get(ids[0]))
-  lastLine.set(ids[0],line)
-  audio.voice(line,priority)
-  nextQuip=ride.time+3
+
+function react(cue:Reaction) {
+  // A bag can fill the order immediately before a power pickup. Save the line for the power.
+  if((cue==='packed'||cue==='ready') && ride.items.some(i=>!i.passed && i.lane===ride.lane &&
+    -i.z<ride.speed*1.8 && powers.some(power=>power===i.kind)))return
+  // Leave a gap for the last checkpoint and finish lines on the timed route.
+  if(ride.course==='trial' && ride.deliveries>=trialDrops-2 && cue!=='almost' && cue!=='miss') {
+    const gate=ride.items.find(i=>i.kind==='clinic' && !i.passed)
+    if(gate && -gate.z < ride.speed*2.6)return
+  }
+  audio.react(cue)
 }
 function feedback(name:EventName,item?:Item) {
   world.event(name,ride,item)
   switch(name) {
-    case 'coin': audio.sfx('coin');break
+    case 'bag': audio.sfx('bag');break
+    case 'gold':
+      announce('Gold bag! +5','good')
+      audio.sfx('shield')
+      break
+    case 'packed':
+      if(prompt.hidden)announce('Order full! Find the clinic','good',1.12)
+      react('packed')
+      break
+    case 'warning': react('taxi');break
+    case 'neutral':
+    case 'express':
+    case 'maya':
+      announce(name==='neutral'?'Neutral glide!':name==='maya'?'Maya blocks one hit!':'Bhanja magnet! 2× coins','rush',1.55)
+      formatHealth()
+      audio.sfx(name)
+      react(name)
+      break
+    case 'save':
+      announce('Maya saved you!','good')
+      audio.sfx('shield')
+      react('save')
+      break
     case 'jump': audio.sfx('jump');break
     case 'flip':
-      quip(['hold','surprise'])
+      react('flip')
       if(prompt.hidden)announce('Backflip!', 'good',.75)
       break
     case 'ready':
-      announce(touch.matches ? 'Tap boost!' : 'Shift to boost!', 'good',1.5)
+      react('ready')
+      if(prompt.hidden)announce(touch.matches ? 'Tap boost!' : 'Shift to boost!', 'good',1.5)
       audio.sfx('shield')
       break
     case 'boost':
-      announce('Pickup ta babal!', 'rush')
+      if(prompt.hidden || prompt.dataset.tone!=='rush')announce('Pickup ta babal!', 'rush')
       audio.sfx('boost')
-      quip(['pickup','boost'],true)
+      react('boost')
       break
     case 'kakra':
       announce('Kakro rockets!', 'rush',1.5)
       audio.sfx('boost')
-      quip(['kakra-original'],true)
+      react('kakra')
       break
     case 'delivery': {
       if(ride.won)break
       const best=save.splitsMs[ride.deliveries-1]
       const gap=ride.splitsMs[ride.deliveries-1]-best
       const delta=!best?'delivered!':gap===0?'level':seconds(Math.abs(gap))+(gap<0?' ahead':' behind')
-      announce(ride.course==='trial'?ride.deliveries+'/'+trialDrops+' '+delta:'Delivered!  ×'+ride.multiplier,'rush',1.45)
+      const reward=ride.orderBonus?'Full order! +'+ride.orderBonus+' coins':'Delivered!  ×'+ride.multiplier
+      announce(ride.course==='trial'?ride.deliveries+'/'+trialDrops+' '+delta:reward,'rush',1.45)
       audio.sfx('delivery')
       formatHealth()
-      if(ride.course==='trial' && ride.deliveries===trialDrops-1)quip(['almost'],true)
-      else quip(['delivery','finish','caught'])
+      react(ride.course==='trial' && ride.deliveries===trialDrops-1?'almost':'delivery')
       break
     }
     case 'miss':
       announce('Missed the clinic', 'bad',1)
-      quip(['impossible','shame','why'])
+      react('miss')
       break
     case 'near':
     case 'clear': {
       const trick=ride.flipDuration && name==='clear'
-      const message=trick?'Backflip!':name==='near'?'Too close!':'Clean jump!'
-      announce(ride.course==='trial'?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
+      const message=trick?'Backflip!':ride.glide?'No petrol!':name==='near'?'Too close!':'Clean jump!'
+      if(prompt.hidden)announce(ride.course==='trial'?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
       audio.sfx('near')
-      if(name==='near' && item?.kind==='taxi')quip(['taxi','oi'])
-      else quip(name==='clear'?['near','start','hold']:['para','near','surprise'])
+      react(trick?'flip':name)
       break
     }
     case 'smash':
+      react('smash')
       if(prompt.hidden)announce(ride.kakroPower?'Kakro airlines!':ride.course==='trial'?'Side, please!':'Side, please! +'+60*ride.multiplier,'good',.85)
       audio.sfx('hit')
       break
@@ -234,7 +282,7 @@ function feedback(name:EventName,item?:Item) {
       audio.sfx('hit')
       if(ride.hearts) {
         announce(ride.hearts===1?'Last heart!':'Brake chhaina!', 'bad')
-        quip(ride.hearts===2?['para','condition','shame']:['brake','hit','impossible'],true)
+        react(ride.hearts===2?'hit':'lastHeart')
         if(!reduced.matches){impact.hidden=false;for(const a of impact.getAnimations()){a.currentTime=0;a.play()}}
       }
       break
@@ -246,33 +294,51 @@ const swatches=paints.map((p,i)=>{
   const button=document.createElement('button')
   button.style.backgroundColor='#'+p.color.toString(16).padStart(6,'0')
   button.setAttribute('aria-label',p.name)
-  button.addEventListener('click',()=>selectPaint(i))
+  button.addEventListener('click',()=>preview(i))
   el('.swatches').append(button)
   return button
 })
-function selectPaint(index:number) {
+const equip=el<HTMLButtonElement>('#equip')
+function preview(index:number) {
   selection=index
-  const chosen=paints[index]
-  world.rider.setPaint(chosen.color)
+  const bike=shop==='bike', paint=shop==='paint'
+  const catalog=shop==='kit'?kits:bikes
+  el('#bikeChoice').hidden=el('#perk').hidden=!bike&&shop!=='kit'
+  el('.swatches').hidden=el('#paintName').hidden=!paint
+  el('.riders').hidden=shop!=='rider'
+  equip.hidden=shop==='rider'
+  for(const category of ['bike','paint','kit','rider'])el('#'+category+'Tab').setAttribute('aria-pressed',String(category===shop))
   text('wallet',number(save.coins))
-  text('paintName',chosen.name)
-  swatches.forEach((b,i)=>{
-    b.setAttribute('aria-pressed',String(i===index))
-    b.textContent=i===index?'✓':''
-  })
-  const equipped=index===save.paint
-  const price=save.owned.has(index)?0:chosen.price
-  const equip=el<HTMLButtonElement>('#equip')
-  if(index===trialPaint&&!save.owned.has(index)) {
-    equip.disabled=true
-    equip.innerHTML='<span>Win the 60s test ride</span>'
-    return
+  world.rider.setBike(bike?index:save.bike)
+  world.rider.setPaint(paints[paint?index:save.paint].color)
+  if(shop==='rider')return
+  if(!paint){
+    text('bikeName',catalog[index].name)
+    text('perk',catalog[index].perk)
+    el('#prevBike').setAttribute('aria-label',bike?'Previous bike':'Previous gear')
+    el('#nextBike').setAttribute('aria-label',bike?'Next bike':'Next gear')
+  } else {
+    text('paintName',paints[index].name)
+    swatches.forEach((b,i)=>{
+      b.setAttribute('aria-pressed',String(i===index))
+      b.textContent=i===index?'✓':''
+    })
   }
-  equip.disabled=equipped || price>save.coins
-  equip.innerHTML=equipped?'<span>Equipped</span>':price?'<span>Unlock <i class="coin-art"></i> '+price+'</span>':'<span>Equip</span>'
+  const owned=(bike?save.ownedBikes:paint?save.owned:save.ownedKits).has(index)
+  const equipped=index===save[shop]
+  const price=owned?0:(paint?paints:catalog)[index].price
+  const locked=paint&&!owned&&index===trialPaint?'Win the 60s test ride'
+    :paint&&!owned&&index===orderPaint?save.fullOrders+'/'+ordersToUnlock+' full orders':''
+  equip.disabled=equipped||!!locked||price>save.coins
+  el('#equip span').textContent=locked||(equipped?'Equipped':price?'Buy for '+price+' coins':'Equip')
+}
+function chooseShop(category:typeof shop) {
+  shop=category
+  preview(shop==='rider'?0:save[shop])
 }
 function garage() {
-  selection=save.paint
+  shop='bike'
+  selection=save.bike
   turn=goal=0
   closeUp=false
   zoom=0
@@ -309,7 +375,21 @@ function wireControls(){
   listen('#garage,#customize',garage)
   listen('#natural',()=>selectRider(true))
   listen('#arcade',()=>selectRider(false))
-  listen('#equip',()=>{save.equip(selection);selectPaint(selection);audio.sfx('shield')})
+  listen('#bikeTab',()=>chooseShop('bike'))
+  listen('#paintTab',()=>chooseShop('paint'))
+  listen('#kitTab',()=>chooseShop('kit'))
+  listen('#riderTab',()=>chooseShop('rider'))
+  function cycle(step:number) {
+    const count=shop==='kit'?kits.length:bikes.length
+    preview((selection+step+count)%count)
+  }
+  listen('#prevBike',()=>cycle(-1))
+  listen('#nextBike',()=>cycle(1))
+  listen('#equip',()=>{
+    if(shop!=='rider')save.equip(selection,shop)
+    preview(selection)
+    audio.sfx('shield')
+  })
   listen('#spin',()=>{goal+=Math.PI*.5})
   listen('#zoom',()=>{
     closeUp=!closeUp
@@ -350,7 +430,6 @@ function wireControls(){
       case 'KeyH':
         if(save.muted){announce('Sound off','',.8);break}
         audio.voice(save.horn,true)
-        nextQuip=ride.time+3
         break
       case 'Escape':case 'KeyP':pause();break
     }
@@ -444,7 +523,7 @@ function frame(now:number) {
   last=now
   if(mode==='play') {
     ride.advance(dt)
-    audio.update(ride.speed,ride.boost>0)
+    audio.update(ride.glide && !ride.boost?0:ride.speed,ride.boost>0)
     syncHud()
   } else if(mode==='soundboard') {
     board.update()

@@ -1,22 +1,10 @@
 import * as T from 'three'
 import {Parts} from './rider-geometry'
 import {createTraffic} from './traffic'
-import {laneWidth, type Item, type Ride} from './ride'
+import {parcel, powerModels} from './gear'
+import {isHazard, laneWidth, type Item, type Ride} from './ride'
 
 const solid = new T.MeshLambertMaterial({vertexColors:true,emissive:0x211401})
-function coin(){
-  const p=new Parts()
-  p.rod(0xff9810,[0,0,-.081],[0,0,.081],.47,.47,28)
-  for(const s of [-1,1]) {
-    p.rod(0xffcd00,[0,0,s*.081],[0,0,s*.087],.43,.43,28)
-    p.ring(0xfff582,[0,0,s*.086],.419,.043,[0,0,0])
-    p.box(0xf28200,[.013,-.015,s*.093],[.184,.552,.022],.018)
-    p.box(0xf28200,[.013,-.015,s*.093],[.552,.184,.022],.018)
-    p.box(0xfffc9b,[0,.002,s*.11],[.148,.49,.019])
-    p.box(0xfffc9b,[0,.002,s*.11],[.49,.148,.019])
-  }
-  return p.build('Coin',solid)
-}
 function cucumber(){
   const p=new Parts()
   p.loft(0x58c529,[[-.66,.03,.03,.08],[-.61,.158,.16,.04],[-.42,.201,.206,.0],[.16,.19,.193,-.06],[.49,.161,.165,.01],[.61,.116,.12,.04],[.63,.033,.04,.04]])
@@ -52,14 +40,15 @@ export function shadowMap() {
   return new T.CanvasTexture(canvas)
 }
 export function objects(shade:T.Texture) {
-  const base={...createTraffic(),kakra:cucumber(),clinic:gate()}
+  const base={...createTraffic(),...powerModels(),gold:parcel(true),kakra:cucumber(),clinic:gate()}
   const root=new T.Group()
   const shadows=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,opacity:.79}))
-  // Up to five coins per row, with rows at least 33 m apart in a 130 m window.
-  const coins=new T.InstancedMesh(coin().geometry,solid,32)
+  // Up to five bags per row, with rows at least 33 m apart in a 130 m window.
+  const bag=parcel()
+  const bags=new T.InstancedMesh(bag.geometry,bag.material,32)
   const spots=new T.InstancedMesh(shadows.geometry,shadows.material,32)
-  coins.receiveShadow=true
-  for(const batch of [coins,spots]){
+  bags.receiveShadow=true
+  for(const batch of [bags,spots]){
     batch.frustumCulled=false
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
     root.add(batch)
@@ -71,7 +60,7 @@ export function objects(shade:T.Texture) {
     launched.set(item,{time:r.time,direction:item.lane || (r.steer>0 ? -1 : 1)})
   }
   const cache=new Map<string,T.Group[]>()
-  const sizes={bus:[3.8,8.8],taxi:[3.1,5.2],van:[3.3,5.6],barrier:[3.55,.89],kakra:[1.7,1],clinic:[3.7,1.7]}
+  const sizes={bus:[3.8,8.8],taxi:[3.1,5.2],van:[3.3,5.6],barrier:[3.55,.89],gold:[1.1,.8],maya:[1.7,1],express:[1.7,1],neutral:[1.7,1],kakra:[1.7,1],clinic:[3.7,1.7]}
   function make(kind:keyof typeof base) {
     const wrap=new T.Group(),mesh=base[kind].clone(),shadow=shadows.clone()
     const [w,l]=sizes[kind]
@@ -80,9 +69,10 @@ export function objects(shade:T.Texture) {
     wrap.add(mesh,shadow)
     return wrap
   }
-  function update(r:Ride,bend:number) {
+  function update(r:Ride,bend:number,still:boolean) {
+    const time=still ? 0 : r.time
     for(const [item,obj] of used) {
-      if(item.z>(item.kind==='clinic'?2.15:11) || (item.passed && item.kind!=='clinic' && !launched.has(item) && (item.kind==='kakra'||item.closest<0)) || !r.items.includes(item)) {
+      if(item.z>(item.kind==='clinic'?2.15:11) || (item.passed && item.kind!=='clinic' && !launched.has(item) && (!isHazard(item.kind)||item.closest<0)) || !r.items.includes(item)) {
         used.delete(item);root.remove(obj)
         launched.delete(item)
         obj.rotation.set(0,0,0)
@@ -94,11 +84,15 @@ export function objects(shade:T.Texture) {
     for(const i of r.items){
       if(i.z < -119 || i.z>11 || (i.passed && !used.has(i)))continue
       const s=Math.max(0,-i.z-5),x=i.lane*laneWidth+bend*s*s,yaw=-bend*s*2
-      if(i.kind==='coin'){
-        spin.set(0,yaw+r.time*3+i.z*.056,.14)
-        transform.makeRotationFromEuler(spin).setPosition(x,1.03+.09*Math.sin(5*r.time-.18*i.z),i.z)
-        coins.setMatrixAt(count,transform)
-        transform.makeRotationY(yaw).scale(scale).setPosition(x,.018,i.z)
+      const offset=still?0:Math.sin(4*time-.19*i.z)
+      const pull=r.magnet?T.MathUtils.smoothstep(i.z,-14,-1.35):0
+      const catchX=x+(r.x-x)*pull
+      if(i.kind==='bag'){
+        spin.set(-.15,yaw+.29*offset,.12*offset)
+        const y=1.02+.085*offset+pull*(.24+r.y)+r.lift*(1-pull)*T.MathUtils.smoothstep(i.z,-18,-2)
+        transform.makeRotationFromEuler(spin).setPosition(catchX,y,i.z)
+        bags.setMatrixAt(count,transform)
+        transform.makeRotationY(yaw).scale(scale).setPosition(catchX,.018,i.z)
         spots.setMatrixAt(count,transform)
         count++
         continue
@@ -124,14 +118,17 @@ export function objects(shade:T.Texture) {
         base.clinic.material.opacity=1-T.MathUtils.smoothstep(i.z,.06,2.15)
         v.children[1].visible=i.z<1
       }
-      if(i.kind==='kakra'){
-        m.position.y=1.45+.09*Math.sin(5*r.time-.18*i.z)
-        m.rotation.y=.5*Math.sin(r.time*2)
-        m.rotation.z=.55
+      else if(i.kind==='gold') {
+        v.position.x=catchX
+        m.position.y=2.16+.09*offset+pull*(r.y-.93)
+        m.rotation.set(-.16,.24*offset,-.13)
+      } else if(!isHazard(i.kind)) {
+        m.position.y=1.45+.12*offset
+        m.rotation.set(-.13,.36*Math.sin(time*2),i.kind==='kakra'?.55:i.kind==='express'?.31:.07*offset)
       }
     }
-    coins.count=spots.count=count
-    coins.instanceMatrix.needsUpdate=spots.instanceMatrix.needsUpdate=true
+    bags.count=spots.count=count
+    bags.instanceMatrix.needsUpdate=spots.instanceMatrix.needsUpdate=true
   }
   return {root,update,launch}
 }

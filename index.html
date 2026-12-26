@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0967be">
   <meta name="author" content="qvost">
-  <meta name="description" content="Race through Kathmandu with Rawat Pharmacy. Deliver to five clinics in 60 seconds, dodge traffic and fire up the kakro rockets. A fan game by qvost.">
+  <meta name="description" content="Race through Kathmandu with Rawat Pharmacy. Deliver to five clinics in 60 seconds, pack orders and glide over traffic in neutral. A fan game by qvost.">
   <meta property="og:title" content="Rawat Rush">
   <meta property="og:type" content="website">
   <meta property="og:description" content="One borrowed bike. Five deliveries. Can you make it back in 60 seconds? A fan game by qvost.">
@@ -40,7 +40,13 @@
       <div class="health" aria-label="3 hearts" role="img">
         <svg viewBox="0 0 28 25" aria-hidden="true"><path fill="currentColor" d="M14 24C9 20 1 15 1 8A7 7 0 0 1 14 4 7 7 0 0 1 27 8C27 15 19 20 14 24"/><path d="M5 8Q5.5 4 9 5" fill="none" stroke="#ffe6db" stroke-width="2.6" stroke-linecap="round"/></svg>
       </div>
-      <div class="counts"><span class="coin-art"></span><b id="coins">0</b><span class="cross-art"></span><b id="drops">0</b></div>
+      <div class="counts"><span id="order" title="Bags packed"><i class="bag-art"></i><b id="cargo">0/8</b></span><span class="cross-art"></span><b id="drops">0</b></div>
+    </div>
+    <div class="perks">
+      <div id="shield" hidden><i class="heart-art"></i>Maya shield</div>
+      <div id="glide" hidden><i class="wing-art"></i>Neutral</div>
+      <div id="express" hidden><i class="magnet-art"></i>2× coins</div>
+      <div id="payout"><i class="coin-art"></i><b id="coins">0</b></div>
     </div>
     <div class="scoreboard"><i data-icon="schedule-clock"></i><b id="points">0</b><span id="mult" hidden></span></div>
     <div id="prompt" role="status" hidden></div>
@@ -57,13 +63,22 @@
     <div id="speed"><b id="km">0</b> km/h</div>
   </div>
   <div id="paintShop" hidden>
-    <div class="record"><span class="coin-art"></span><b id="wallet">0</b></div>
+    <div class="record"><b id="wallet">0</b> coins</div>
     <div class="start">
       <div class="paint-menu">
-        <div class="riders" role="group" aria-label="Rider proportions"><button id="natural">Natural</button><button id="arcade">Arcade</button></div>
-        <div class="swatches" role="group" aria-label="Bike colors"></div>
-        <div id="paintName" aria-live="polite"></div>
-        <button id="equip" class="primary"></button>
+        <div id="shopTabs" class="segments" role="group" aria-label="Garage">
+          <button id="bikeTab">Bikes</button><button id="paintTab">Paint</button><button id="kitTab">Gear</button><button id="riderTab">Rider</button>
+        </div>
+        <div id="bikeChoice">
+          <button id="prevBike" aria-label="Previous bike"><i data-icon="arrows-arrow-left"></i></button>
+          <b id="bikeName" aria-live="polite"></b>
+          <button id="nextBike" aria-label="Next bike"><i data-icon="arrows-arrow-right"></i></button>
+        </div>
+        <div class="segments riders" hidden role="group" aria-label="Rider proportions"><button id="natural">Natural</button><button id="arcade">Arcade</button></div>
+        <div class="swatches" hidden role="group" aria-label="Bike colors"></div>
+        <div id="paintName" aria-live="polite" hidden></div>
+        <div id="perk"></div>
+        <button id="equip" class="primary"><span></span></button>
         <div class="under"><button id="spin" aria-label="Rotate the bike"><span><i data-icon="arrows-rotate-cw"></i>Rotate</span></button><button id="back"><span><i data-icon="arrows-arrow-left"></i>Back</span></button></div>
       </div>
     </div>
@@ -74,10 +89,13 @@
     <div class="guide">
       <div><span><i data-icon="arrows-arrow-left"></i><i data-icon="arrows-arrow-right"></i></span><p>Switch lanes with A and D, the arrow keys or a swipe.</p></div>
       <div><span><i data-icon="arrows-arrow-up"></i></span><p>Tap or press Space to jump. Do it twice to backflip over traffic for triple points.</p></div>
-      <div><span><i class="coin-art"></i></span><p>Collect 12 coins. Press Shift or swipe down to blast through traffic.</p></div>
-      <div><span><i class="cucumber-art"></i></span><p>Grab a kakro to fire the cucumber rockets. You keep your charged boost.</p></div>
-      <div><span><i class="cross-art"></i></span><p>Ride through green gates to deliver, recover a heart and build a combo.</p></div>
-      <div><span><i data-icon="schedule-clock"></i></span><p>Make 5 deliveries in the 60s test ride to unlock violet paint.</p></div>
+      <div><span><i class="bag-art"></i></span><p>Each blue bag earns a coin. Jump barriers for gold bags worth five.</p></div>
+      <div><span><i class="cross-art"></i></span><p>Green gates heal a heart. Fill the order for bonus coins. Buy bikes, paint and gear in the garage.</p></div>
+      <div><span><i class="wing-art"></i></span><p>Glide over traffic in neutral. Steer for the gate as you land.</p></div>
+      <div><span><i class="heart-art"></i></span><p>Maya shields you from one crash.</p></div>
+      <div><span><i class="magnet-art"></i></span><p>Bhanja magnet pulls bags from every lane and doubles the coins you earn from them.</p></div>
+      <div><span><i class="cucumber-art"></i></span><p>Blast through traffic with a kakro. For a manual boost, collect 12 bags and press Shift or swipe down.</p></div>
+      <div><span><i data-icon="schedule-clock"></i></span><p>Make 5 deliveries in the 60s test ride for violet paint. Deliver 5 full orders for mint.</p></div>
     </div>
     <button id="startRide" class="primary"><span>Play</span></button>
   </dialog>
@@ -108,13 +126,15 @@
   <dialog id="break" aria-labelledby="pauseTitle">
     <h2 id="pauseTitle">Paused</h2>
     <p id="trialInfo" hidden></p>
+    <p id="orderInfo"></p>
     <button id="resume" class="primary"><span><i data-icon="playback-play"></i>Resume</span></button>
     <div class="under"><button id="restart"><span><i data-icon="arrows-rotate-ccw"></i>Restart</span></button><button class="exit"><span>Menu</span></button></div>
   </dialog>
   <dialog id="results" aria-labelledby="endTitle">
     <h2 id="endTitle">Bye, tata gang!</h2>
     <div class="total"><b id="score">0</b><span id="recordScore"></span></div>
-    <div class="stats"><span id="distance"></span><span><i class="coin-art"></i><b id="earned"></b></span><span><i class="cross-art"></i><b id="delivered"></b></span></div>
+    <div class="stats"><span id="distance"></span><span><b id="earned"></b> coins</span><span><i class="cross-art"></i><b id="delivered"></b></span></div>
+    <p id="orders"></p>
     <p id="recap"></p>
     <button id="again" class="primary"><span><i data-icon="arrows-rotate-ccw"></i>Ride again</span></button>
     <div class="under"><button class="exit"><span>Menu</span></button><button id="customize"><span>Garage</span></button></div>

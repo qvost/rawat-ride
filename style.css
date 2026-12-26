@@ -58,11 +58,28 @@ body{overscroll-behavior:none}
 .health svg.lost{filter:grayscale(1);opacity:.28}
 .counts{gap:6px;font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
 .counts .cross-art{margin-left:auto}
-.coin-art,.cross-art,.cucumber-art{display:inline-grid;place-items:center;width:1.11em;aspect-ratio:1;flex-shrink:0;background:var(--shine);border-radius:50%;box-shadow:0 2px #eb8a00;transform:skew(-6deg)}
-.coin-art:before,.cross-art:before{content:'';display:block;width:63%;aspect-ratio:1;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);background:#df7800}
-.coin-art,.cross-art{grid-template:100% / 100%}
-#equip .coin-art{background:#ff9b00;font-size:.8em}
-#equip .coin-art:before{background:#fffad7}
+.coin-art,.bag-art,.cross-art,.cucumber-art,.wing-art,.heart-art,.magnet-art{display:inline-grid;place-items:center;width:1.11em;aspect-ratio:1;flex-shrink:0;transform:skew(-6deg)}
+.bag-art,.cross-art{grid-template:100% / 100%;position:relative;border-radius:19%;background:#188bfc}
+.coin-art:before,.bag-art:before,.cross-art:before{content:'';display:block;width:63%;aspect-ratio:1;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);background:white}
+.coin-art{grid-template:100% / 100%;border-radius:50%;background:var(--shine);box-shadow:0 2px #c17604}
+.coin-art:before{background:#c36a00}
+#payout{padding:.46em .8em;color:#ffe05d;font-variant-numeric:tabular-nums}
+.bag-art{height:.92em;margin-top:.12em;background:linear-gradient(#53d5ff,#137bff)}
+.bag-art:after{content:'';position:absolute;top:-27%;width:59%;height:31%;background:#80deff;clip-path:polygon(0 100%,8% 0,92% 0,100% 100%,73% 100%,68% 42%,32% 42%,27% 100%)}
+.heart-art{background:linear-gradient(#ff98b6,#ff2969 68%);clip-path:polygon(50% 99%,5% 53%,0 28%,10% 11%,30% 6%,50% 19%,70% 6%,90% 11%,100% 28%,95% 53%)}
+.wing-art{background:var(--shine);clip-path:polygon(0 9%,100% 9%,88% 35%,54% 35%,84% 44%,72% 63%,43% 63%,64% 72%,49% 92%,26% 92%)}
+.magnet-art{background:linear-gradient(#dffcff 0 29%,#ff463a 29% 64%,#962bea 64%);clip-path:polygon(0 5%,28% 5%,28% 63%,36% 72%,64% 72%,72% 63%,72% 5%,100% 5%,100% 72%,85% 93%,68% 100%,32% 100%,15% 93%,0 72%);rotate:22deg}
+#order{display:flex;align-items:center;gap:5px}
+#order.packed{color:#ffe349}
+#order.packed .bag-art{background:var(--shine)}
+#order.packed .bag-art:before{background:#703805}
+#order.packed .bag-art:after{background:#ffe489}
+.perks{position:absolute;display:grid;justify-items:start;gap:5px;bottom:calc(var(--bottom) + 85px);left:var(--edge);font-size:clamp(14px,2.1vh,20px)}
+.perks div{display:flex;align-items:center;gap:.4em;padding:.4em .7em .5em;border-radius:10px;background:var(--panel);position:relative;overflow:hidden}
+#express:after,#glide:after{content:'';height:4px;position:absolute;bottom:0;left:0;width:100%;background:#ca8eff;scale:var(--left) 1;transform-origin:left}
+#glide:after{background:var(--yellow)}
+#orders{margin:18px 0 0;color:#7ef7d1}
+#orderInfo{color:#90eaff}
 .close svg{rotate:45deg}
 .cross-art{background:#00bf80;box-shadow:0 2px #07654e;border-radius:24%}
 .cross-art:before{background:white}
@@ -98,7 +115,8 @@ body{overscroll-behavior:none}
   .steering button,#jump{width:clamp(51px,14vmin,82px);font-size:clamp(21px,6.3vmin,34px);touch-action:none}
   #power{bottom:calc(var(--bottom) + clamp(67px,14vmin + 16px,98px));width:clamp(105px,24vmin,158px);padding:8px 10px 10px;font-size:20px;gap:4px}
   .meter{height:7px}
-  #speed{display:none}
+  .perks{bottom:calc(var(--bottom) + clamp(67px,14vmin + 16px,98px))}
+  #speed{left:50%;translate:-50%;display:grid;text-align:center;align-content:center;line-height:1;height:clamp(51px,14vmin,82px);font-size:clamp(13px,3.4vmin,19px);font-variant-numeric:tabular-nums}
 }
 @media(max-width:550px),(max-height:520px){
   :root{--edge:13px}
@@ -115,12 +133,12 @@ dialog{width:min(90vw,466px);max-width:100%;max-height:calc(100dvh - 2 * var(--e
 dialog[open]{animation:rise .24s cubic-bezier(.16,.83,.37,1.17)}
 @keyframes rise{from{opacity:0;translate:0 20px;scale:.96}}
 dialog::backdrop{background:#081634aa;backdrop-filter:blur(6px)}
-h2,.total b,#paintName{margin:0;font:italic 900 clamp(36px,6.7vh,62px)/1 var(--display);text-transform:uppercase;text-shadow:0 4px #0b1836;transform:rotate(-2deg)}
+h2,.total b,#paintName,#bikeName{margin:0;font:italic 900 clamp(36px,6.7vh,62px)/1 var(--display);text-transform:uppercase;text-shadow:0 4px #0b1836;transform:rotate(-2deg)}
 .close{position:absolute;top:18px;right:18px;background:#0d1d44;box-shadow:none;width:39px;font-size:18px}
 dialog .primary,.paint-menu .primary{width:100%;font-size:clamp(30px,4.7vh,42px);height:clamp(53px,8vh,72px);margin:26px 0 10px}
 dialog .under,.paint-menu .under{margin:22px 0 5px}
 dialog .under button,.paint-menu .under button{font-size:clamp(16px,2.3vh,21px);background:#294379;height:clamp(45px,6vh,57px)}
-.guide{display:grid;gap:clamp(12px,2.2vh,20px);margin-top:30px;text-align:left;font-size:clamp(16px,2.2vh,19px);line-height:1.25}
+.guide{display:grid;gap:clamp(10px,1.5vh,16px);margin-top:24px;text-align:left;font-size:clamp(15px,2vh,18px);line-height:1.25}
 .guide>div{display:flex;align-items:center;gap:16px}.guide p{margin:0}.guide span{flex:0 0 46px;font-size:26px;color:var(--yellow)}.guide svg{width:23px}
 #how,#voices{width:min(94vw,575px)}
 #how h2,#voices h2,#about h2{margin:0 30px;font-size:clamp(32px,5.3vh,53px)}
@@ -129,10 +147,10 @@ dialog .under button,.paint-menu .under button{font-size:clamp(16px,2.3vh,21px);
 #recap{margin:21px auto 8px;color:#d4e7ff;font-size:17px;line-height:1.23}
 #paintShop{background:linear-gradient(90deg,#0e1b4085,transparent 65%)}
 .paint-menu{pointer-events:auto;width:min(100%,444px);padding:clamp(24px,4vh,46px) clamp(20px,3vw,44px);text-align:center;background:linear-gradient(150deg,#183469f5,#0c193afa);border-radius:28px}
-.swatches{margin:clamp(20px,4vh,42px) 0 17px;gap:5%;transform:skewX(-6deg)}
+.swatches{margin:clamp(20px,4vh,42px) 0 17px;gap:3.2%;transform:skewX(-6deg)}
 .swatches button{flex:1;aspect-ratio:.86;border-radius:10px;box-shadow:0 4px #081431;font-size:20px;text-shadow:0 2px 4px #081431a3}
 .swatches button[aria-pressed=true]{translate:0 -8px}
-#paintName{font-size:clamp(26px,3.8vh,42px);transform:none}
+:is(#paintName,#bikeName){font-size:clamp(26px,3.8vh,42px);transform:none}
 #equip{margin-top:20px;font-size:clamp(25px,3.9vh,36px)}
 #equip:disabled{background:#2e4874;color:#dde9ff;box-shadow:0 5px #0b1937;cursor:default;translate:none;filter:none}
 body[data-mode=garage] canvas{cursor:grab}
@@ -140,12 +158,12 @@ body[data-mode=garage] canvas:active{cursor:grabbing}
 @media(max-aspect-ratio:92/100){
   .paint-menu{position:absolute;bottom:var(--bottom);left:50%;translate:-50%;width:min(91vw,425px);padding:20px 26px;border-radius:24px}
   .paint-menu h2{display:none}.paint-menu .under{margin-top:16px}.swatches{margin:3px 0 12px}.swatches button{max-width:6.1vh;aspect-ratio:1}
-  #equip{margin-top:12px;height:6.4vh;min-height:38px}#paintName{font-size:3.45vh}
+  #equip{margin-top:12px;height:6.4vh;min-height:38px}:is(#paintName,#bikeName){font-size:3.45vh}
   .paint-menu .under button{height:clamp(36px,5vh,50px)}#paintShop{background:linear-gradient(0deg,#091a449e,transparent 68%)}
 }
-@media(max-width:530px){.guide{gap:16px;margin-top:24px}.guide span{flex-basis:38px}.guide svg{width:19px}.guide>div{gap:12px}.close{width:35px;top:14px;right:14px}dialog{padding:23px 19px}#results h2{font-size:clamp(32px,10vw,42px)}}
+@media(max-width:530px){.guide{gap:12px;margin-top:20px}.guide span{flex-basis:38px}.guide svg{width:19px}.guide>div{gap:12px}.close{width:35px;top:14px;right:14px}dialog{padding:23px 19px}#results h2{font-size:clamp(32px,10vw,42px)}}
 @media(max-height:600px) and (orientation:landscape){
- .paint-menu{padding:13px 18px;border-radius:17px}.paint-menu h2{display:none}.swatches{margin:8px 0 10px}.swatches button{max-width:12vh}#paintName{font-size:6vh}#equip{height:10vh;margin-top:12px;font-size:6vh}.paint-menu .under{margin-top:14px}.paint-menu .under button{height:10vh;font-size:14px}
+ .paint-menu{padding:13px 18px;border-radius:17px}.paint-menu h2{display:none}.swatches{margin:8px 0 10px}.swatches button{max-width:12vh}:is(#paintName,#bikeName){font-size:6vh}#equip{height:10vh;margin-top:12px;font-size:6vh}.paint-menu .under{margin-top:14px}.paint-menu .under button{height:10vh;font-size:14px}
  dialog{border-radius:20px;padding:18px 24px}dialog .primary{height:42px;margin-top:12px;font-size:26px}dialog .under{margin-top:16px}dialog .under button{height:37px}dialog h2,#how h2,#voices h2{font-size:30px}.total{margin:12px 0;gap:3px}.total b{font-size:43px}.stats{font-size:18px}#recap{margin:8px 0 0;font-size:15px}
  .guide{font-size:14px;gap:8px;margin-top:15px}.guide>div{gap:6px}.guide span{font-size:20px;flex-basis:40px}
 }
@@ -166,14 +184,22 @@ body:not([data-mode=garage]) #zoom{display:none}
 #power.kakro svg{color:#b0ff32}
 #trialInfo{font-variant-numeric:tabular-nums}
 #trial span{gap:.33em}
-#equip:disabled span{white-space:nowrap;font-size:min(1em,7vw)}
+#equip span{white-space:nowrap;font-size:min(1em,6.8vw)}
+#bikeChoice{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:6px;margin:clamp(18px,3.3vh,32px) auto 12px}
+#bikeChoice button{background:#294379;border-radius:50%;width:clamp(40px,5.6vh,56px);aspect-ratio:1}
+#bikeName{font-size:clamp(22px,min(7vw,3.65vh),36px)}
+#perk{color:#9fefff;font-size:clamp(14px,2vh,18px)}
+.riders{margin-top:24px}
+@media(max-aspect-ratio:92/100){#bikeChoice{margin:0 auto 9px}#paintName{font-size:clamp(22px,3.45vh,34px)}}
+@media(max-height:600px) and (orientation:landscape){#bikeChoice{margin:0 auto 6px}#bikeChoice button{width:32px}#perk{font-size:14px}#bikeName{font-size:min(6vh,4vw)}}
+@media(max-width:360px){.stats{font-size:16px;gap:12px}#perk{font-size:13px}.counts{font-variant-numeric:tabular-nums}}
 @media(max-width:390px){.options{gap:6px}.options .round{width:38px}.record{min-height:38px;font-size:14px}.actions .under{gap:9px}}
-@media(max-width:350px){.options{gap:5px}.options .round{width:35px}.actions .under button{font-size:14px}.vitals{padding-inline:7px}}
-.riders{display:flex;gap:4px;padding:4px;border-radius:14px;background:#0a1b41}
-.riders button{flex:1;border-radius:11px;height:clamp(36px,5.6vh,54px);background:transparent}
-.riders button[aria-pressed=true]{background:#365aa0;color:#fff482}
-@media(max-aspect-ratio:92/100){.riders{margin-bottom:20px}.riders button{height:4.3vh;min-height:28px;font-size:16px}}
-@media(max-height:600px) and (orientation:landscape){.riders button{height:26px;font-size:14px}.riders{margin-bottom:16px}}
+@media(max-width:350px){.counts{font-size:12px}.stats{gap:13px;font-size:18px}.options{gap:5px}.options .round{width:35px}.actions .under button{font-size:14px}.vitals{padding-inline:7px}}
+.segments{display:flex;gap:4px;padding:4px;border-radius:14px;background:#0a1b41}
+.segments button{flex:1;border-radius:11px;height:clamp(36px,5.6vh,54px);background:transparent}
+.segments button[aria-pressed=true]{background:#365aa0;color:#fff482}
+@media(max-aspect-ratio:92/100){.segments{margin-bottom:20px}.segments button{height:4.3vh;min-height:28px;font-size:16px}}
+@media(max-height:600px) and (orientation:landscape){.segments button{height:26px;font-size:14px}.segments{margin-bottom:16px}}
 @media(max-height:665px) and (orientation:portrait){.guide{gap:10px;font-size:14px}.guide span{font-size:21px}#how .primary{margin-top:13px;height:42px}}
 
 /* Creator credit */
@@ -210,7 +236,7 @@ body:not([data-mode=garage]) #zoom{display:none}
 
 /* Voice pads and horn */
 #banks,#clips{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-#banks{margin:24px auto 16px;grid-template-columns:repeat(3,1fr);background:#0a1b41;border-radius:14px;gap:3px;padding:4px}
+#banks{margin:24px auto 16px;grid-template-columns:1.1fr 1.15fr 1fr .9fr;background:#0a1b41;border-radius:14px;gap:3px;padding:4px}
 #banks button{background:transparent;font-size:17px;min-height:40px;border-radius:11px}
 #banks button[aria-pressed=true]{background:#3b63ac;color:#fff482}
 #clips button{flex-direction:column;gap:7px;background:#2b4781;font-size:17px;line-height:1.12;padding:8px 4px;min-height:clamp(54px,8vh,75px);border-radius:12px;box-shadow:0 4px #0a1937;touch-action:pan-y}
@@ -230,7 +256,7 @@ body:not([data-mode=garage]) #zoom{display:none}
   #horn b{display:none}
 }
 @media(max-width:530px),(max-height:660px){
-  #banks{margin:17px auto 12px}#banks button{font-size:clamp(14px,4vw,16px);min-height:34px}
+  #banks{margin:17px auto 12px}#banks button{font-size:clamp(13px,3.9vw,16px);min-height:34px}
   #voices{padding:20px 16px}#clips{gap:10px}#clips button{font-size:clamp(14px,3.9vw,16px);gap:5px;min-height:clamp(49px,8vh,68px)}
   #clips i{height:13px}#voices .under{margin-top:17px}#voices .under button{height:43px;font-size:15px}
   #hornHint{font-size:14px;margin-top:14px}

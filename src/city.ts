@@ -1,13 +1,24 @@
 import * as THREE from 'three'
-import { blind, brick, cityTexture, grille, shops, signTile, white, windowTile, type Tile } from './city-art'
+import { blind, brick, canopy, cityTexture, grille, paving, plaster, shelfTile, shops, signTile, tileFloor, tube, white, windowTile, type Tile } from './city-art'
 
 const ochre = 0xe99541, cream = 0xffe6b5, timber = 0x623239, bronze = 0xffb833
 const ink = 0x33304a, steel = 0x395066, red = 0xdb4330, clay = 0xd36945
 const walls = [0xffcc71, 0xd37253, 0x6ac3be, 0xef9077, 0xffe3ab, 0xc5674b, 0xf7ac4f, 0xa1c9eb]
-const foliage = [0x308450, 0x52a034, 0x77b732, 0xa8cd42]
+const foliage = [0x30784c, 0x5b963e, 0x91b83f, 0xb7cd51]
 const cube = new THREE.BoxGeometry()
 const leaf = new THREE.DodecahedronGeometry(1, 0)
+const fruit = new THREE.IcosahedronGeometry(1, 0)
+// Use the same displacement on each copy of a shared corner.
+const crown = leaf.attributes.position
+for (let i=0;i<crown.count;i++) {
+  const x=crown.getX(i), y=crown.getY(i), z=crown.getZ(i)
+  const r=.9+.21*Math.sin(x*19+y*13+z*37)
+  crown.setXYZ(i,x*r,y*r,z*r)
+}
+leaf.computeVertexNormals()
 const round = new THREE.CylinderGeometry(1, 1, 1, 10)
+const rounded = new THREE.SphereGeometry(1, 7, 4)
+const jar = new THREE.CylinderGeometry(1, 1, 1, 6)
 const taper = new THREE.CylinderGeometry(.45, 1, 1, 8)
 const up = new THREE.Vector3(0, 1, 0)
 const color = new THREE.Color()
@@ -37,8 +48,14 @@ function frontage(index: number, side: number) {
       normal.fromBufferAttribute(n, i).applyNormalMatrix(normals)
       xyz.push(point.x, point.y, point.z)
       norm.push(normal.x, normal.y, normal.z)
-      uv.push(white[0] / 2048, 1 - white[1] / 2048)
-      const shade = THREE.MathUtils.lerp(bottom, 1, Math.min(1, position.getY(i) + .5))
+      if (geometry===leaf) {
+        // Project along each facet's dominant axis to avoid stretching at the poles.
+        const nx=Math.abs(n.getX(i)), ny=Math.abs(n.getY(i)), nz=Math.abs(n.getZ(i))
+        const u=nx>Math.max(ny,nz) ? position.getZ(i) : position.getX(i)
+        const v=ny>Math.max(nx,nz) ? position.getZ(i) : position.getY(i)
+        uv.push((canopy[0]+128+u*99)/2048,1-(canopy[1]+64-v*51)/2048)
+      } else uv.push(white[0] / 2048, 1 - white[1] / 2048)
+      const shade = THREE.MathUtils.lerp(bottom, 1, THREE.MathUtils.clamp(position.getY(i)+.5,0,1))
       rgb.push(color.r * shade, color.g * shade, color.b * shade)
     }
     const order = geometry.index
@@ -80,7 +97,7 @@ function frontage(index: number, side: number) {
     point.set(x, y, z)
     rot.setFromAxisAngle(up, rand() * 6.28)
     size.set(r, r * (.77 + rand() * .46), r * .82)
-    shape(leaf, tint, .51)
+    shape(r<.18 ? fruit : leaf, tint, .45)
   }
   function tree(x: number, z: number, h: number) {
     const y = h * .67
@@ -89,14 +106,14 @@ function frontage(index: number, side: number) {
     box(x,.5,z,.8,.02,.8,0x533945)
     beam([x,.5,z], [x+.28,y,z], .18, 0x764631, taper)
     for (let i = 0; i < 5; i++) {
-      const a = i * 2.4, r = h * .17
+      const a = i * 2.4 + y, r = h * .194
       const dx = x + r * Math.sin(a), dz = z + r * .57 * Math.cos(a)
       const dy = y + (i - 1) * .12
       beam([x+.15,y*.54,z], [dx,dy,dz], .11, timber, taper)
-      bush(dx, dy, dz, h * (.17 + rand() * .08), foliage[i % 3])
+      bush(dx, dy, dz, h * (.15 + rand() * .08), foliage[i % 3])
       bush(dx + .16, dy + r * .71, dz, r * .86, foliage[i % 3 + 1])
     }
-    bush(x, y + h * .21, z, h * .22, 0x8bbf35)
+    bush(x, y + h * .21, z, h * .20, 0x92b947)
   }
   function plant(x: number, y: number, z: number) {
     box(x,y+.17,z,.4,.34,.39,clay)
@@ -114,6 +131,29 @@ function frontage(index: number, side: number) {
     }
     box(x,4.9,2,.53,.86,.58,0x586780)
     for (let i=0;i<4;i++) box(x,4.68+i*.15,2.3,.38,.055,.06,0x374865)
+  }
+
+  function shopkeeper(x: number, z: number, shirt: number) {
+    const skin=0xbb7451, hair=0x281d25
+    function oval(y: number, d: number, w: number, h: number, depth: number, tint: number) {
+      point.set(x,y,z+d)
+      size.set(w,h,depth)
+      rot.setFromAxisAngle(up,0)
+      shape(rounded,tint)
+    }
+    for(const s of [-1,1]) {
+      box(x+s*.093,.87,z,.16,.85,.22,ink)
+      const elbow:XYZ=[x+s*.227,1.586,z+.07]
+      beam([x+s*.158,1.82,z],elbow,.122,shirt)
+      beam(elbow,[x+s*.14,1.416,z+.337],.084,skin)
+      box(x+s*.044,1.997,z+.217,.043,.026,.024,hair)
+    }
+    oval(1.546,0,.229,.367,.164,shirt)
+    oval(1.909,.034,.081,.129,.09,skin)
+    oval(2.012,.096,.126,.154,.128,skin)
+    oval(2.087,.055,.137,.118,.146,hair)
+    oval(2.099,.155,.123,.064,.07,hair)
+    box(x,1.97,z+.222,.034,.04,.029,skin)
   }
 
   function temple(x: number) {
@@ -169,18 +209,75 @@ function frontage(index: number, side: number) {
     const trim = old ? timber : cream
     const accent = shops[id][2], z = -.45 * rand(), h = 4 + floors * 2.78
     const left = x - w / 2, right = x + w / 2
-    box(x,h/2,z-4.75,w,h,9.5,facade)
-    if (old) panel(x,h/2,z+.01,w,h,brick,facade)
-    box(x,.34,z,w+.13,.37,.83,0xa66956)
-    box(x,.56,z,w+.15,.08,.9,0xf3c797)
-    box(x,1.73,z+.03,w-.3,2.39,.13,ink)
+    const back = z-2.28, floor = .445
+    const goods = [0,1,1,2,3,1,2,1,2,2,1,2,1,1,1,3][id]
+    const lamp = goods === 0 ? 0xb4fff5 : goods === 3 ? 0xffedd2 : 0xffc073
+    const counter = !id ? 0x246165 : goods === 3 ? steel : timber
+    // The upper floors overhang an open shop. The space behind the middle
+    // bay runs deeper than the stock on either side of the entrance.
+    box(x,(h+2.79)/2,z-4.75,w,h-2.79,9.5,facade)
+    panel(x,(h+3.91)/2,z+.006,w,h-3.91,old ? brick : plaster,facade)
+    box(x,1.45,back-4.02,w,2.88,6.4,0x21202e)
+    box(x,.29,z-1.4,w+.06,.30,3.58,0x986f5a)
+    box(x,.23,z+.51,w-.11,.15,.32,0xc99875)
+    box(x,.414,z+.32,w+.12,.073,.24,0xe5c299)
     const span = (w-.56) / 3
     for (let i = 0; i < 3; i++) {
       const px = x + (i-1)*span
       const shut = i === 0 && id % 3 === 2
-      panel(px,1.65,z+.11,span-.09,2.14,shut ? blind : windowTile(i === 1 ? 0 : 4 + id % 4),shut ? 0x8e9ead : 0xffffff)
-      box(px-span*.5,1.68,z+.13,.13,2.31,.25,old ? timber : facade)
-      if (i === 1) box(px+span*.31,1.48,z+.17,.055,.44,.085,bronze)
+      const l=px-span*.5, r=px+span*.5
+      box(l,1.62,z+.035,.12,2.35,.21,old ? timber : facade)
+      if (shut) {
+        panel(px,1.62,z+.07,span-.09,2.34,blind,0x768494)
+        continue
+      }
+      face([l,floor,z+.2],[r,floor,z+.2],[r,floor,back-.8],[l,floor,back-.8],lamp,tileFloor,1)
+      box(px,2.767,z-.93,span,.12,2.34,0x402a2c)
+      const front = z-.32
+      box(px,2.61,front,span*.62,.18,.19,steel)
+      panel(px,2.566,front+.1,span*.57,.074,tube,lamp)
+      if (i === 1) {
+        for (const s of [-1,1]) {
+          box(px+span*.36*s,1.57,back,span*.28,2.29,.24,counter)
+          box(px+span*.22*s,1.49,back+.12,.07,2.12,.09,0xbd996f)
+        }
+        panel(px,1.55,back-.79,span*.55,2.16,shelfTile(goods),0x858599)
+        box(px,2.61,back,span,.32,.3,counter)
+        continue
+      }
+      const s = i===0 ? 1 : -1
+      const wall = px-s*span*.5+.01*s
+      const a = s===1 ? z : back, b = s===1 ? back : z
+      box(wall-.14*s,1.54,z-1.55,.26,2.77,3.1,facade)
+      face([wall,floor,a],[wall,floor,b],[wall,2.74,b],[wall,2.74,a],goods ? 0xc8a278 : 0xc5dedd,shelfTile(goods))
+      panel(px,1.56,back,span,2.28,shelfTile(goods))
+      for (const y of [1.22,1.92]) box(px,y,back+.075,span,.054,.21,counter)
+
+      const u = px+s*span*.048, width=span*.84
+      box(u,.864,z-.51,width,.85,.67,counter)
+      box(u,1.28,z-.51,width+.12,.085,.77,goods===0?0xc8efe4:0xd99d61)
+      const display = shelfTile(goods)
+      display[1]+=68
+      display[3]=92
+      panel(u,.91,z-.169,width-.12,.57,display,0xd7d2cc)
+      panel(u,1.196,z-.165,width-.11,.036,tube,lamp)
+      if (i===0) {
+        if (!id || id===6 || id===10) shopkeeper(u-.55,z-1.09,id ? accent : 0xe8f5f0)
+        box(u,1.35,z-.53,.38,.06,.26,steel)
+        box(u,1.515,z-.52,.42,.3,.08,ink,-.23)
+      } else if (goods<=1) {
+        for (let j=0;j<3;j++) {
+          const dx = u+(j-1)*.24, h=1.56+.072*j
+          beam([dx,1.32,z-.48],[dx,h,z-.48],.089,goods?0xb96124:0xddf7ec,jar)
+          beam([dx,h,z-.48],[dx,h+.054,z-.48],.072,goods?bronze:accent,jar)
+        }
+      } else {
+        for (let j=0;j<3;j++) {
+          const dx = u+(j-1)*.23, h = .22 + .076*((id+j)%3)
+          box(dx,1.32+h*.5,z-.46,.174,h,.15,[0xffdda1,0xd15942,0xc6dcc9][j])
+          box(dx,1.32+h*.57,z-.378,.176,.061,.02,accent)
+        }
+      }
     }
     for (const u of [left+.115,right-.115]) box(u,1.75,z+.12,.23,3.2,.27,trim)
     const signWidth = Math.min(w-.29,5.6)
@@ -193,9 +290,13 @@ function frontage(index: number, side: number) {
       for (let i=0;i<count;i++) {
         const px = x + aw * (i - (count-1)/2)
         const paint = i%2 ? 0xffe7bc : id%4===0 ? red : accent
-        box(px,2.63,z+.89,aw,.09,1.4,paint,.25)
-        box(px,2.36,z+1.55,aw,.24,.08,paint)
+        const a=px-aw*.5, b=px+aw*.5
+        face([a,2.49,z+1.59],[b,2.49,z+1.59],[b,2.85,z+.2],[a,2.85,z+.2],paint)
+        face([a,2.31,z+1.59],[b,2.31,z+1.59],[b,2.49,z+1.59],[a,2.49,z+1.59],paint)
       }
+      box(x,2.60,z+.88,w-.28,.076,1.4,timber,.253)
+      box(x,2.38,z+1.52,w-.28,.14,.089,timber)
+      if (!id || id%3===1) panel(x,2.308,z+1.584,w-.48,.036,tube,lamp)
       for (const px of [left+.3,right-.3]) beam([px,2.07,z+.2],[px,2.45,z+1.51],.055,timber)
     } else {
       box(x,2.77,z+.49,w+.01,.13,.98,accent)
@@ -312,6 +413,10 @@ function frontage(index: number, side: number) {
     if (plot%2) tree(10*side,.72,4.67)
   }
   pole(4 * side)
+  for (let i=0;i<10;i++) {
+    const a=i*2.4-12, b=a+2.4
+    face([a,.161,2.39],[b,.161,2.39],[b,.161,-.16],[a,.161,-.16],0xd1b396,paving,1)
+  }
   const geom = new THREE.BufferGeometry()
   geom.setIndex(indices)
   geom.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3))

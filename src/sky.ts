@@ -26,7 +26,7 @@ export function createSky() {
     ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2)
     ctx.fill()
   }
-  ctx.fillStyle = gradient(0, 525, '#118ded', '#22abfa', '#60cfff', '#ade9ff', '#fff3df')
+  ctx.fillStyle = gradient(0, 525, '#267cca', '#52ade8', '#89cffa', '#c1e9fa', '#fff3df')
   ctx.fillRect(0, 0, 1600, 800)
   const glow = ctx.createRadialGradient(426, 108, 1, 426, 108, 515)
   glow.addColorStop(0, '#fff5cc42')

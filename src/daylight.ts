@@ -44,8 +44,8 @@ export function daylight(scene:T.Scene, sun:T.DirectionalLight, fog:T.FogExp2) {
     sun.color.setHex(0xffecd2).lerp(warm,level)
     hemi.color.setHex(0xe3f5ff).lerp(lavender,level)
     hemi.intensity=1.74-.55*level
-    fog.color.setHex(menu?0xddf2ff:0xcde8ee).lerp(amber,level)
-    fog.density=menu?.024:.016
+    fog.color.setHex(menu?0xd7eaf6:0xcbdfe6).lerp(amber,level)
+    fog.density=menu?.021:.0147
   }
   return {update,dusk}
 }

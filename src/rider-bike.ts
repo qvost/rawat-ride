@@ -10,10 +10,11 @@ const hub = .397
 export const forkPivot: Point = [0,1.08,-.601]
 export const grip = (side: number): Point => [side*.438,1.204,-.556]
 
-function wheel(front: boolean, material: T.Material) {
-  const m = new Parts()
+type Model = 0 | 1 | 2
+const point = (angle: number, radius: number, x=0): Point => [x,Math.cos(angle)*radius,Math.sin(angle)*radius]
+
+function roadWheel(m:Parts, front:boolean) {
   const half = front ? .118 : .151
-  const point = (angle: number, radius: number, x=0): Point => [x,Math.cos(angle)*radius,Math.sin(angle)*radius]
   m.loft(rubber,[[.242,.62],[.272,.89],[.31,1],[.347,.936],[.379,.66],[.394,.31],[hub,0],
     [.394,-.31],[.379,-.66],[.347,-.936],[.31,-1],[.272,-.89],[.242,-.62]].reverse()
     .map(([r,x])=>[x!*half,r!,r!]), [0,0,0],across,44)
@@ -35,6 +36,12 @@ function wheel(front: boolean, material: T.Material) {
       m.rod(black,point(a+.105,.126,x*.6),point(a-.11,.242,x*.84),.016,.013,6)
     }
   }
+}
+
+function wheel(front:boolean, material:T.Material, model:Model) {
+  const m = new Parts()
+  if(model===0) roadWheel(m,front)
+  else racingWheel(m,front,model)
   m.rod(black,[-.122,0,0],[.122,0,0],.082,.082,20)
   const offset = front ? -.119 : -.15
   m.ring(steel,[offset,0,0],.157,.023)
@@ -49,17 +56,13 @@ function wheel(front: boolean, material: T.Material) {
   return mesh
 }
 
-export function motorcycle(body: T.Material, gloss: T.Material, lit: T.Material) {
-  const chassis = new T.Group(), fork = new T.Group()
-  fork.position.set(...forkPivot)
-  fork.name = 'Steering'
-  chassis.name = 'Suspension'
-  const front = wheel(true,body), rear = wheel(false,body)
-  front.position.sub(fork.position)
+function bikeMeshes(body:T.Material, gloss:T.Material, lit:T.Material, model:Model) {
+  const front = wheel(true,body,model), rear = wheel(false,body,model)
+  front.position.sub(new T.Vector3(...forkPivot))
   const f = new Parts(forkPivot), lamp = new Parts(forkPivot), m = new Parts(), tail = new Parts()
   const forkPoint = (side:number,h:number):Point => [.18*side,h,-axle+(h-hub)*.333]
   for(const s of [-1,1]) {
-    // Inverted forks, front brake, controls and swept mirrors.
+    // Inverted forks, front brake and controls.
     f.rod(steel,forkPoint(s,.39),forkPoint(s,.88),.042)
     f.rod(gold,forkPoint(s,.65),forkPoint(s,1.14),.055)
     f.rod(black,forkPoint(s,.636),forkPoint(s,.682),.061)
@@ -70,35 +73,29 @@ export function motorcycle(body: T.Material, gloss: T.Material, lit: T.Material)
     f.rod(steel,[s*.25,1.205,-.608],[s*.576,1.203,-.534],.023)
     f.rod(black,[s*.318,1.205,-.585],[s*.574,1.203,-.532],.038)
     f.rod(gold,[s*.55,1.203,-.535],[s*.582,1.203,-.528],.041)
-    f.rod(black,[s*.293,1.21,-.602],[s*.484,1.394,-.65],.014)
-    f.rod(black,[s*.479,1.39,-.65],[s*.591,1.426,-.64],.014)
-    f.oval(black,[s*.608,1.431,-.639],[.122,.065,.039],[0,-s*.28,s*.225])
-    f.oval(0x93d4ef,[s*.602,1.431,-.623],[.111,.055,.028],[0,-s*.28,s*.225])
     f.rod(chrome,[s*.305,1.184,-.65],[s*.53,1.159,-.641],.011)
     f.oval(chrome,[s*.53,1.159,-.641],[.019,.019,.019])
-    f.rod(black,[s*.163,1.017,-.66],[s*.31,1.014,-.674],.021)
-    f.oval(black,[s*.313,1.014,-.68],[.078,.047,.043])
-    lamp.oval(0xff9819,[s*.314,1.014,-.701],[.061,.035,.038])
-    // Twin rear swing arms and coil springs.
+    // Rear swing arms, frame and foot pegs.
     m.rod(slate,[s*.18,.455,.126],[s*.187,hub,axle],.059,.052,6)
     m.rod(black,[s*.173,.462,.201],[s*.18,.565,.612],.032)
     m.rod(black,[s*.18,.565,.612],[s*.18,.421,.828],.032)
     m.rod(steel,[s*.18,hub,axle],[s*.255,hub,axle],.039,.035,6)
-    const shock = (v:number): Point => [s*.218,.433+v*.443,.76-v*.203]
-    m.rod(steel,shock(0),shock(1),.029)
-    for(let i=0;i<7;i++) m.rod(gold,shock(.245+i*.083),shock(.291+i*.083),.059)
-    m.rod(black,shock(.755),shock(1.04),.057)
     m.rod(black,[.15*s,.48,.15],[.15*s,.79,.67],.049)
     m.rod(maroon,[.135*s,.479,.134],[.176*s,.82,-.45],.046)
     m.rod(steel,[.132*s,.38,.125],[.414*s,.38,.125],.033)
     m.rod(black,[.27*s,.38,.125],[.428*s,.38,.125],.04)
-    m.rod(black,[.184*s,.83,.34],[.213*s,.918,.949],.024)
     // Exhaust manifold, upswept silencers and double-walled tips.
     m.rod(steel,[s*.1,.547,-.345],[s*.157,.257,-.264],.051)
     m.rod(steel,[s*.157,.257,-.264],[s*.262,.256,.356],.05)
     const pipe = (v:number):Point => [s*(.256+.059*v),.25+.248*v,.30+.739*v]
     m.rod(steel,pipe(0),pipe(.36),.047,.068)
-    m.rod(slate,pipe(.21),pipe(.93),.087,.112,12)
+    if(model===1) {
+      m.rod(chrome,pipe(.31),pipe(.95),.062,.081,10)
+      m.rod(black,pipe(.87),pipe(1.024),.082,.056,10)
+      m.rod(steel,pipe(.895),pipe(.95),.085,.083,10)
+      continue
+    }
+    m.rod(model===2?black:slate,pipe(.21),pipe(.93),.087,.112,12)
     m.rod(chrome,pipe(.25),pipe(.3),.093,.094,12)
     m.rod(chrome,pipe(.818),pipe(.89),.113,.116,12)
     m.rod(black,pipe(.91),pipe(1.015),.115,.083,12)
@@ -108,6 +105,35 @@ export function motorcycle(body: T.Material, gloss: T.Material, lit: T.Material)
   f.box(red,[-.15,.478,-.681],[.085,.126,.082],.02,[.36,0,0])
   f.box(slate,[0,1.09,-.602],[.454,.079,.127],.023)
   f.box(black,[0,.889,-.666],[.445,.054,.128],.013)
+  m.box(black,[0,.533,-.047],[.448,.479,.55],.062)
+  for (let i=0;i<6;i++) m.box(slate,[0,.523+.043*i,-.184],[.48,.023,.399],.008)
+  for(const s of [-1,1]) {
+    m.rod(slate,[s*.209,.457,-.039],[s*.248,.457,-.039],.158,.149,20)
+    m.rod(steel,[s*.247,.457,-.039],[s*.257,.457,-.039],.106,.098,20)
+    m.rod(black,[s*.255,.457,-.039],[s*.263,.457,-.039],.083,.079,20)
+    m.rod(gold,[s*.261,.457,-.039],[s*.268,.457,-.039],.043,.041,6)
+  }
+  if(model===0) roadster(f,lamp,m,tail)
+  else if(model===1) dirt(f,lamp,m,tail)
+  else sport(f,lamp,m,tail)
+  return [front,rear,f.build('Forks and bars',gloss),lamp.build('Headlight',lit),m.build('Frame and engine',body),tail.build('Tail light',lit)] as const
+}
+
+function roadster(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  for(const s of [-1,1]) {
+    f.rod(black,[s*.293,1.21,-.602],[s*.484,1.394,-.65],.014)
+    f.rod(black,[s*.479,1.39,-.65],[s*.591,1.426,-.64],.014)
+    f.oval(black,[s*.608,1.431,-.639],[.122,.065,.039],[0,-s*.28,s*.225])
+    f.oval(0x93d4ef,[s*.602,1.431,-.623],[.111,.055,.028],[0,-s*.28,s*.225])
+    f.rod(black,[s*.163,1.017,-.66],[s*.31,1.014,-.674],.021)
+    f.oval(black,[s*.313,1.014,-.68],[.078,.047,.043])
+    lamp.oval(0xff9819,[s*.314,1.014,-.701],[.061,.035,.038])
+    const shock = (v:number): Point => [s*.218,.433+v*.443,.76-v*.203]
+    m.rod(steel,shock(0),shock(1),.029)
+    for(let i=0;i<7;i++) m.rod(gold,shock(.245+i*.083),shock(.291+i*.083),.059)
+    m.rod(black,shock(.755),shock(1.04),.057)
+    m.rod(black,[.184*s,.83,.34],[.213*s,.918,.949],.024)
+  }
   // Wrap the mudguard around the front wheel, including its rolled edge.
   f.put(surface(20,14,(u,v)=>{
     const a = (v-.5)*1.9-.211, b = (.5-u)*2.69
@@ -144,15 +170,160 @@ export function motorcycle(body: T.Material, gloss: T.Material, lit: T.Material)
     m.rod(black,[s*.108,.914,.935],[s*.314,.86,.982],.019)
     tail.oval(0xff9213,[s*.31,.86,.982],[.074,.044,.042])
   }
-  m.box(black,[0,.533,-.047],[.448,.479,.55],.062)
-  for (let i=0;i<6;i++) m.box(slate,[0,.523+.043*i,-.184],[.48,.023,.399],.008)
-  for(const s of [-1,1]) {
-    m.rod(slate,[s*.209,.457,-.039],[s*.248,.457,-.039],.158,.149,20)
-    m.rod(steel,[s*.247,.457,-.039],[s*.257,.457,-.039],.106,.098,20)
-    m.rod(black,[s*.255,.457,-.039],[s*.263,.457,-.039],.083,.079,20)
-    m.rod(gold,[s*.261,.457,-.039],[s*.268,.457,-.039],.043,.041,6)
+}
+
+export function motorcycle(body:T.Material,gloss:T.Material,lit:T.Material) {
+  const chassis=new T.Group(), fork=new T.Group()
+  fork.position.set(...forkPivot)
+  fork.name='Steering'
+  chassis.name='Suspension'
+  const meshes=bikeMeshes(body,gloss,lit,0)
+  const [front,rear,bars,lamp,frame,tail]=meshes
+  fork.add(front,bars,lamp)
+  chassis.add(frame,tail)
+
+  // Build each model once. Only the six attached meshes take part in rendering or exports.
+  const original=new T.Color(red)
+  function variant(parts:typeof meshes) {
+    const shapes=parts.map(part=>part.geometry)
+    const panels=shapes.map(shape=>{
+      const colors=shape.getAttribute('color'), indices:number[]=[]
+      for(let i=0;i<colors.count;i++) {
+        if(colors.getX(i)>.999 && Math.abs(colors.getY(i)-original.g)<.0001 && Math.abs(colors.getZ(i)-original.b)<.0001) indices.push(i)
+      }
+      return {colors,indices}
+    }).filter(panel=>panel.indices.length)
+    return {shapes,panels}
   }
-  fork.add(front,f.build('Forks and bars',gloss),lamp.build('Headlight',lit))
-  chassis.add(m.build('Frame and engine',body),tail.build('Tail light',lit))
-  return { chassis, fork, front, rear, hub }
+  const models=[variant(meshes)]
+  let active=models[0], color=red
+  function setPaint(hex:number) {
+    color=hex
+    const c=new T.Color(hex)
+    for(const {colors,indices} of active.panels) {
+      for(const i of indices) colors.setXYZ(i,c.r,c.g,c.b)
+      colors.needsUpdate=true
+    }
+  }
+  function setBike(index:number) {
+    if(index!==0 && index!==1 && index!==2) return
+    const next=models[index]??=variant(bikeMeshes(body,gloss,lit,index))
+    if(active===next) return
+    active=next
+    meshes.forEach((mesh,i)=>{mesh.geometry=next.shapes[i]})
+    setPaint(color)
+  }
+  return {chassis,fork,front,rear,hub,setBike,setPaint}
+}
+
+function racingWheel(m:Parts,front:boolean,model:1|2) {
+  const offRoad=model===1
+  const half=offRoad ? (front ? .084 : .109) : (front ? .125 : .182)
+  const radius=offRoad ? .364 : hub
+  m.loft(rubber,[[-.7,.257],[-1,.309],[-.92,radius-.025],[-.56,radius-.006],[0,radius],
+    [.56,radius-.006],[.92,radius-.025],[1,.309],[.7,.257]].map(([x,r])=>[x*half,r,r]),[0,0,0],across,48)
+  m.loft(black,[[-half*.7,.261,.261],[half*.7,.261,.261]],[0,0,0],across,40)
+  for(const s of [-1,1]) {
+    const x=s*half*.74
+    m.ring(black,[x,0,0],.261,.024)
+    m.ring(offRoad?gold:red,[x+s*.018,0,0],.263,.014)
+    if(offRoad) {
+      for(let i=0;i<20;i++) {
+        const a=i*pi/10+s*.075
+        m.rod(chrome,point(a,.054,x),point(a+(i%2?.38:-.38),.254,x*.37),.006,.005,5)
+        // Shoulder blocks alternate with the centre tread, all on the spinning mesh.
+        m.box(black,point(a,.356,x),[half*.69,.043,.067],0,[a,0,-s*.35])
+        m.box(black,point(a,.374),[half,.046,.048],0,[a,0,0])
+      }
+    } else {
+      for(let i=0;i<5;i++) {
+        const a=i*pi*.4
+        m.rod(gold,point(a,.038,x*.35),point(a+.18,.145,x*.51),.04,.028,6)
+        for(const b of [-.04,.46]) m.rod(gold,point(a+.18,.135,x*.5),point(a+b,.252,x*.76),.023,.014,6)
+      }
+    }
+  }
+}
+
+// Cross sections along the bike, from front to back. Flatten the top of each moulded panel.
+type Section=[z:number,y:number,halfWidth:number,halfHeight:number]
+function cowl(parts:Parts,color:number,sections:Section[],stripe?:'single'|'twin') {
+  const rounded=(x:number)=>Math.sign(x)*Math.abs(x)**.63
+  const sample=(u:number,v:number):Point=>{
+    const [z,y,w,h]=sections[Math.round(v*(sections.length-1))], a=u*pi*2
+    return [w*rounded(Math.sin(a)),y-h*rounded(Math.cos(a)),z]
+  }
+  parts.put(surface(24,sections.length-1,sample,true),color)
+  if(stripe) {
+    // Follow the panel triangles so the stripes stay flush along the taper.
+    for(const column of stripe==='single'?[11,12]:[10,13]) {
+      const band=surface(1,sections.length-1,(u,v)=>sample((column+u)/24,v))
+      parts.put(band.translate(0,.003,0),chrome)
+    }
+  }
+}
+
+function dirt(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  // High beak, rally mask and recessed rectangular lamp.
+  cowl(f,red,[[-1.39,.91,0,0],[-1.36,.927,.113,.021],[-1.19,.964,.14,.039],[-.88,.948,.171,.05],[-.66,.917,.162,.052],[-.53,.85,.106,.01],[-.51,.85,0,0]],'single')
+  f.box(red,[0,1.148,-.736],[.461,.405,.153],.061,[.23,0,0])
+  f.box(chrome,[0,1.155,-.786],[.406,.341,.089],.043,[.23,0,0])
+  f.box(black,[0,1.122,-.836],[.341,.195,.067],.035,[.23,0,0])
+  lamp.box(0xffdda0,[0,1.12,-.861],[.291,.138,.054],.023,[.23,0,0])
+  lamp.box(0xfffeea,[0,1.119,-.872],[.246,.102,.049],.018,[.23,0,0])
+  f.box(black,[0,1.296,-.777],[.43,.044,.172],.019,[.12,0,0])
+  for(const s of [-1,1]) {
+    f.box(chrome,[s*.18,.571,-.811],[.108,.338,.104],.023,[.316,0,0])
+    f.box(red,[s*.18,.586,-.855],[.111,.145,.034],.012,[.316,0,0])
+    f.rod(black,[s*.567,1.205,-.529],[s*.659,1.219,-.639],.018)
+    f.box(red,[s*.508,1.208,-.696],[.404,.169,.093],.042,[.04,-s*.334,s*.17])
+    f.box(chrome,[s*.513,1.194,-.741],[.309,.048,.016],.006,[.04,-s*.334,s*.17])
+    m.rod(steel,[s*.124,.475,.149],[s*.136,.832,.636],.034)
+    m.rod(gold,[s*.205,.447,.56],[s*.192,.816,.386],.043)
+    m.box(chrome,[s*.186,.805,.565],[.074,.221,.56],.035,[-.272,0,0])
+    for(let i=0;i<3;i++)m.box(black,[s*.225,.812+.022*i,.53+.085*i],[.012,.127,.043],0,[.34,0,0])
+    m.box(red,[s*.202,.835,-.393],[.123,.351,.36],.051,[.469,-s*.13,0])
+    m.box(chrome,[s*.26,.877,-.415],[.021,.063,.304],.008,[.469,-s*.13,0])
+  }
+  cowl(m,red,[[-.639,.875,0,0],[-.492,.875,.211,.219],[-.304,.855,.224,.213],[-.054,.812,.164,.117],[.237,.788,.146,.081],[.33,.805,0,0]])
+  cowl(m,black,[[-.341,1.059,0,0],[-.273,1.021,.14,.058],[-.054,.914,.158,.062],[.255,.877,.158,.051],[.716,.931,.171,.066],[.897,.993,.147,.052],[.917,.97,0,0]])
+  cowl(m,red,[[.35,.774,0,0],[.51,.822,.185,.079],[.836,.932,.202,.066],[1.179,1.029,.164,.052],[1.33,1.059,.135,.023],[1.354,1.058,0,0]],'single')
+  m.box(black,[0,.964,1.204],[.256,.114,.11],.024,[-.282,0,0])
+  tail.box(0xff2316,[0,.976,1.255],[.222,.07,.046],.019,[-.282,0,0])
+}
+
+function sport(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  // Low wheel hugger under the nose and swept screen.
+  f.put(surface(18,20,(u,v)=>{
+    const a=(v-.5)*1.91-.19, b=(.5-u)*2.88, r=.34+.101*Math.cos(b)
+    return [.169*Math.sin(b),hub+r*Math.cos(a),-axle+r*Math.sin(a)]
+  }),red)
+  cowl(f,red,[[-1.176,.932,0,0],[-1.148,.973,.167,.055],[-1.055,1.014,.291,.109],[-.898,1.04,.368,.184],[-.735,1.015,.368,.148],[-.51,.918,.286,.125],[-.319,.847,0,0]])
+  cowl(f,0x16375b,[[-1.101,1.047,0,0],[-.959,1.153,.183,.055],[-.814,1.25,.225,.084],[-.652,1.354,.218,.072],[-.565,1.411,.164,.036],[-.554,1.417,0,0]])
+  cowl(m,red,[[-.7,.935,0,0],[-.517,.925,.243,.179],[-.33,.957,.276,.208],[-.189,.937,.241,.212],[.031,.863,.182,.082],[.16,.828,0,0]])
+  cowl(m,black,[[-.1,.832,0,0],[.004,.848,.18,.072],[.317,.857,.213,.074],[.602,.939,.248,.093],[.722,.973,0,0]])
+  cowl(m,red,[[.264,.729,0,0],[.452,.821,.227,.084],[.726,.933,.327,.131],[.981,1.043,.311,.131],[1.165,1.091,.258,.077],[1.201,1.088,0,0]],'twin')
+  cowl(m,black,[[.691,.872,0,0],[.947,.961,.28,.067],[1.176,1.055,.244,.071],[1.197,1.056,0,0]])
+  cowl(m,black,[[-.45,.39,0,0],[-.369,.33,.288,.125],[.092,.285,.303,.107],[.347,.328,.213,.05],[.403,.36,0,0]])
+  for(const s of [-1,1]) {
+    f.box(black,[s*.153,.634,-.811],[.075,.333,.119],.032,[.05,0,0])
+    f.rod(black,[s*.272,1.128,-.861],[s*.533,1.296,-.858],.023)
+    f.oval(black,[s*.555,1.298,-.861],[.126,.05,.054],[0,-s*.28,s*.166])
+    f.oval(0x82bbde,[s*.559,1.304,-.841],[.11,.038,.044],[0,-s*.28,s*.166])
+    // Each intake and LED strip follows the rake of the nose.
+    const rake:Point=[.1,-s*.49,s*.354]
+    f.box(black,[s*.218,1.03,-1.079],[.323,.136,.098],.043,rake)
+    lamp.box(0x68d4ff,[s*.218,1.046,-1.124],[.266,.062,.038],.017,rake)
+    lamp.box(0xeeffff,[s*.216,1.055,-1.137],[.249,.026,.019],.008,rake)
+    m.box(red,[s*.285,.713,-.503],[.174,.707,.376],.061,[.376,-s*.097,-s*.06])
+    m.box(black,[s*.362,.73,-.513],[.061,.34,.273],.025,[.376,-s*.097,-s*.06])
+    for(let i=0;i<3;i++)m.box(slate,[s*.395,.646+i*.078,-.475-i*.031],[.017,.022,.198],0,[.376,-s*.097,-s*.06])
+    m.box(red,[s*.25,.392,-.173],[.143,.292,.665],.054,[.215,0,-s*.21])
+    m.box(chrome,[s*.324,.397,-.221],[.021,.074,.591],.009,[.238,0,-s*.21])
+    f.box(black,[s*.407,.937,-.826],[.311,.043,.22],.013,[-.156,-s*.37,-s*.134])
+    f.box(red,[s*.547,.947,-.779],[.038,.098,.211],.015,[-.156,-s*.37,-s*.134])
+    m.box(black,[s*.157,1.07,1.167],[.314,.129,.09],.037,[-.054,-s*.27,s*.273])
+    tail.box(0xff182b,[s*.154,1.073,1.211],[.284,.069,.044],.021,[-.054,-s*.27,s*.273])
+    tail.box(0xffae88,[s*.154,1.081,1.233],[.246,.018,.016],.004,[-.054,-s*.27,s*.273])
+  }
 }
