@@ -46,7 +46,9 @@ Choose one piece of starting gear at a time. The timed route ignores starting ge
 
 The [Natural rider](models/rawat-natural.glb) uses a shaped head mesh with a face texture adapted from the supplied portrait. The other photos informed the hair, white coat, shirt, striped trousers, shoes and build. The side and back views are estimates. The [Arcade rider](models/rawat.glb) exaggerates the head proportions. Both GLBs include the motorcycle and four animated poses, Idle, Ride, Jump and Bank. The rig uses articulated parts. [Compare the two models](checks/riders.jpg) or [inspect the face](checks/close-up.png).
 
-The 32 voice clips are excerpts from seven Rawat Pharmacy uploads on YouTube. The game rotates recordings for 22 situations and remembers recent lines across restarts. A close pass, a full order and a last-heart crash can all prompt different reactions. The clips retain some street noise. No speech was synthesized. See [timestamps and sources](src/voices/sources.txt) and [the three exclusions](checks/voice-notes.md). Selection used the channel, view counts, automatic captions and waveforms. Speaker identity and wording have not been independently verified by ear. Instagram and Facebook Reels were inaccessible, so this selection does not cover every upload.
+The 32 soundboard clips are excerpts from seven Rawat Pharmacy uploads on YouTube. The game rotates recordings for 22 situations and remembers recent lines across restarts. A close pass, a full order and a last-heart crash can all prompt different reactions. The clips retain some street noise. No speech was synthesized. See [timestamps and sources](src/voices/sources.txt) and [the three exclusions](checks/voice-notes.md). Selection used the channel, view counts, automatic captions and waveforms. Speaker identity and wording have not been independently verified by ear. Instagram and Facebook Reels were inaccessible, so this selection does not cover every upload.
+
+After a random 60 to 120 seconds of unmuted riding, the game waits for a break in the dialogue and plays a [roadside shayari reading](src/shayari/). Short rides count toward the same timer until you reload the page. The game shuffles ten readings from nine more Rawat Pharmacy Shorts and plays each once before repeating. Your horn can interrupt a reading. Pausing or muting stops the reading and freezes the timer.
 
 This is an unofficial fan game. Permission to redistribute the recordings and likeness has not been verified. Both builds include third-party licenses and audio credits in the HTML credits element.
 
@@ -55,18 +57,18 @@ This is an unofficial fan game. Permission to redistribute the recordings and li
 Use Node.js 22.12 or later and npm. Run `npm ci` to install locked dependencies. The source uses TypeScript, Three.js and Vite.
 
 - `npm run dev` starts Vite. For a named local site use `portless rawat npm run dev`.
-- `npm test` runs focused checks for scoring, charge, crashes, route safety, the time limit, saved records, purchases, speed, power-ups, reaction variety and soundboard coverage.
+- `npm test` runs focused checks for scoring, charge, crashes, route safety, the time limit, saved records, purchases, speed, power-ups, reaction variety, shayari timing and soundboard coverage.
 - `npm run build` checks types and creates both the web build in `dist/` and the standalone `Rawat-Rush.html`.
 - `npm run build:site` checks types and builds only the website. `npm run build:offline` creates only the standalone game.
 - `npm run model` exports both riders and reloads each GLB to compare animated poses. It requires agent-browser and local Chromium.
 
 ## Static hosting
 
-Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and caches files with content hashes under `/assets/`. The two opening lines ship with the game. The other 30 recordings load when a ride triggers them or when you open their soundboard tab. This defers 581,640 bytes of MP3 audio until needed.
+Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and caches files with content hashes under `/assets/`. The two opening lines ship with the game. The other 30 soundboard recordings load when a ride triggers them or when you open their soundboard tab. The game loads only the next shayari reading, about five riding seconds before it is due. Together these 40 files keep 1,263,920 bytes of MP3 audio out of the initial download.
 
 ## Checks
 
-See the [delivery, garage and sound checks](checks/shift.md) for this build. The images, measurements and video below document earlier builds.
+See the [shayari playback checks](checks/shayari.md) and [delivery, garage and sound checks](checks/shift.md). The images, measurements and video below document earlier builds.
 
 The game uses an original course, artwork, controls and scoring. The linked Rawat Run game informed the riding theme. The BLANK examples I inspected used page layouts that would have reduced space for steering. The game keeps controls over the full scene.
 

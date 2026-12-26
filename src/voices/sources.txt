@@ -1,4 +1,4 @@
-Game selection: 32 cuts from seven uploads. The three marked EXCLUDED were reviewed and left out of the build.
+Game selection: 32 soundboard cuts from seven uploads and 10 shayari readings from nine more. The three marked EXCLUDED were reviewed and left out of the build.
 
 Short excerpts from public uploads by @Rawatpharmacy on YouTube, channel UCYy2F6FETXrv9SlNt8_COqg. View counts are snapshots from December 22, 2026. They refer to the full videos. Times are seconds from each video's start.
 
@@ -129,3 +129,29 @@ turn.mp3      97.000 to  98.172   Ma ta ghumauna lako ho! / I was just trying to
 The wording and translations are estimates from automatic Nepali captions and nearby dialogue. I checked the uploader ID, inspected each cut on a spectrogram and compared the decoded audio with the source waveform. Each start aligned within 0.25 ms after compensation for filter delay. I could not confirm the speaker or the words by ear. These are original recordings with some road noise. Redistribution permission remains unconfirmed.
 
 These eight clips use the same filters, fades and MP3 settings as the December 23 clips. Decoded loudness ranged from -16.72 to -16.50 LUFS. The highest true peak was -1.79 dBTP.
+
+Roadside shayari, December 26, 2026
+
+These spoken excerpts come from @Rawatpharmacy on YouTube, channel UCYy2F6FETXrv9SlNt8_COqg. Times are in seconds. The notes describe the subjects based on automatic Nepali captions. The channel posted the readings. Authorship of the verses is unknown.
+
+shayari/shayari-horn.mp3       0.142 to  8.610   A decorated ride and a honk for a crush
+https://www.youtube.com/shorts/rdFFDmO3i7g
+shayari/shayari-driver.mp3     0.046 to  5.512   Nobody sets off hoping for a crash
+https://www.youtube.com/shorts/JRSbxHkG6gY
+shayari/shayari-padhai.mp3     0.002 to  7.910   A joke about school and working in Qatar
+https://www.youtube.com/shorts/AhfdNaG7pKo
+shayari/shayari-laxmi.mp3      0.110 to  5.570   Marriage, good fortune and working abroad
+https://www.youtube.com/shorts/KmXau_k-6Ns
+shayari/shayari-pariksha.mp3   0.102 to  5.188   Poverty as the exam you cannot pass
+https://www.youtube.com/shorts/ESa7fDq07wA
+shayari/shayari-bidesh.mp3     0.023 to  5.320   Why leave a homeland like this?
+https://www.youtube.com/shorts/xrv2HYds4S0
+shayari/shayari-ghar.mp3       0.035 to  7.661   Leaving home and living with uncertainty
+https://www.youtube.com/shorts/A5tDWVvpA6s
+shayari/shayari-suru.mp3       0.112 to  6.394   Life itself begins with tears
+https://www.youtube.com/shorts/HPPg_xfyrDc
+shayari/shayari-aama.mp3       0.048 to  8.563   Finding rest with your mother
+shayari/shayari-raat.mp3      24.454 to 31.623   Laughing by day, missing someone at night
+https://www.youtube.com/shorts/_PaToVj49V0
+
+Speech isolation used UVR-MDX-NET-Voc_FT from Ultimate Vocal Remover by Anjok07 and aufr33. The game uses only the isolated readings, with filtering, short fades, loudness adjustment and peak limiting. MP3, mono, 32 kHz, 80 kbps. Decoded loudness ranged from -16.58 to -16.54 LUFS. The highest true peak was -1.72 dBTP. Checks used captions, spectrograms and automated speech classification. No voice synthesis. Speaker identity, exact wording and isolation quality have not been independently checked by ear. Redistribution permission remains unconfirmed.

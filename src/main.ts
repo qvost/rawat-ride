@@ -523,7 +523,9 @@ function frame(now:number) {
   last=now
   if(mode==='play') {
     ride.advance(dt)
-    audio.update(ride.glide && !ride.boost?0:ride.speed,ride.boost>0)
+    // Give the opening greeting and the last timed delivery room to play.
+    const allowVerse=ride.time>=5 && (ride.course!=='trial' || (ride.remaining>10 && ride.deliveries<trialDrops-1))
+    audio.update(ride.glide && !ride.boost?0:ride.speed,ride.boost>0,dt,allowVerse)
     syncHud()
   } else if(mode==='soundboard') {
     board.update()

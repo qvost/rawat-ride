@@ -2,6 +2,7 @@ import ScoreWorker from './score-worker?worker&inline'
 import {renderScore} from './score'
 import {hz, mix, noise, rate, sample, tau} from './samples'
 import {Dialogue, type Reaction, type VoiceId} from './lines'
+import {Shayari} from './shayari'
 
 type Mode = 'menu' | 'play' | 'pause' | 'end' | 'soundboard'
 type Cue = 'bag' | 'hit' | 'jump' | 'boost' | 'near' | 'start' | 'finish' | 'click' | 'delivery' | 'shield'
@@ -11,10 +12,11 @@ const incidental = new Set<Reaction>(['near', 'flip', 'clear', 'ready', 'packed'
 const staleAfter = 1.2
 
 const voiceUrls = import.meta.glob<string>('./voices/*.mp3', { query: '?url', eager: true, import: 'default' })
+const verses = import.meta.glob<string>('./shayari/*.mp3', { query: '?url', eager: true, import: 'default' })
 
-async function decodeClip(ctx: AudioContext, id: VoiceId) {
-  const response = await fetch(voiceUrls[`./voices/${id}.mp3`])
-  if (!response.ok) throw new Error('Could not load recording ' + id)
+async function decodeClip(ctx: AudioContext, url: string, signal?: AbortSignal) {
+  const response = await fetch(url, {signal})
+  if (!response.ok) throw new Error('Could not load recording')
   return ctx.decodeAudioData(await response.arrayBuffer())
 }
 
@@ -125,7 +127,8 @@ function makeMixer(ctx: AudioContext, soundtrack: Promise<AudioBuffer>, exhaust:
     })
     return { level: gain.gain, rate: source.playbackRate }
   }
-  return {ctx, master, engine: loop(exhaust.then(data => mono(ctx, data))), music: loop(soundtrack)}
+  const shayari = new Shayari(Object.values(verses), url => decodeClip(ctx, url, AbortSignal.timeout?.(12000)))
+  return {ctx, master, shayari, engine: loop(exhaust.then(data => mono(ctx, data))), music: loop(soundtrack)}
 }
 
 export class GameAudio {
@@ -144,7 +147,7 @@ export class GameAudio {
   private dialogue = new Dialogue()
   private nextReaction = 0
   private nextTaxi = 0
-  private line?: { id: VoiceId; cue?: Reaction; source: AudioBufferSourceNode; gain: GainNode; start: number; requested: number }
+  private line?: { id: VoiceId | null; cue?: Reaction; source: AudioBufferSourceNode; gain: GainNode; start: number; requested: number }
 
   resume(preview = false) {
     if ((this.muted && !preview) || !this.soundtrack) return
@@ -188,7 +191,7 @@ export class GameAudio {
     if (!this.mixer) return
     const existing = this.decoded.get(id)
     if (existing) return existing
-    const pending = decodeClip(this.mixer.ctx, id)
+    const pending = decodeClip(this.mixer.ctx, voiceUrls[`./voices/${id}.mp3`])
     this.decoded.set(id, pending)
     void pending.catch(() => this.decoded.delete(id))
     return pending
@@ -198,7 +201,7 @@ export class GameAudio {
     if (!this.mixer) return
     const {ctx, music} = this.mixer
     const volume = this.state === 'soundboard' ? 0 : this.state === 'play' ? .8 : .39
-    const speaking = this.speaking !== null
+    const speaking = !!this.line?.source.buffer
     music.level.setTargetAtTime(speaking ? volume * .22 : volume, ctx.currentTime, speaking ? .023 : .12)
   }
 
@@ -231,15 +234,17 @@ export class GameAudio {
     this.voice(this.dialogue.pick(cue), true, cue)
   }
 
-  voice(id: VoiceId, force = false, cue?: Reaction) {
+  voice(recording: VoiceId | AudioBuffer, force = false, cue?: Reaction) {
     if (!this.mixer || this.muted || this.state === 'pause' || (this.line && !force)) return
     this.stopVoice()
     const {ctx, master} = this.mixer
     const source = ctx.createBufferSource()
     const gain = ctx.createGain()
+    const id = typeof recording === 'string' ? recording : null
+    const ready = typeof recording === 'string' ? this.buffer(recording)! : Promise.resolve(recording)
     const line = {id, cue, source, gain, requested: ctx.currentTime, start: 0}
     this.line = line
-    void this.buffer(id)!.then(buffer => {
+    void ready.then(buffer => {
       // A forced replacement or pause can arrive while a clip is decoding.
       if (this.line !== line) return
       // Compiling the first chase frame can delay the inline greeting on slower devices.
@@ -255,11 +260,12 @@ export class GameAudio {
         gain.disconnect()
         if (this.line !== line) return
         this.line = undefined
+        if (id === null) this.nextReaction = ctx.currentTime + .65
         this.mixMusic()
       }
       line.start = ctx.currentTime + .012
       source.start(line.start)
-      if (this.state === 'play' || this.state === 'end') {
+      if (id !== null && (this.state === 'play' || this.state === 'end')) {
         this.dialogue.heard(id, cue)
         if (cue === 'taxi') this.nextTaxi = line.start + 10
         this.nextReaction = line.start + Math.max(2.5, buffer.duration + (cue ? .55 : 1))
@@ -284,13 +290,15 @@ export class GameAudio {
     if (quiet) for (const source of this.effects) source.stop(now + .036)
   }
 
-  update(speed: number, boost: boolean) {
+  update(speed: number, boost: boolean, dt: number, allowVerse: boolean) {
     if (!this.mixer || this.muted || this.state !== 'play') return
+    const {ctx, engine, shayari} = this.mixer
+    const verse = shayari.advance(dt, allowVerse && !this.line && ctx.currentTime >= this.nextReaction)
+    if (verse) this.voice(verse)
     const revs = Math.round(speed*4)/4
     if (revs === this.revs && boost === this.boosting) return
     this.revs = revs
     this.boosting = boost
-    const {ctx, engine} = this.mixer
     const gears = Math.min(3, Math.floor(revs/9))
     engine.rate.setTargetAtTime(.84 + revs*.051 - gears*.29 + (boost ? .25 : 0), ctx.currentTime, .09)
     engine.level.setTargetAtTime(boost ? .146 : .098, ctx.currentTime, .05)
