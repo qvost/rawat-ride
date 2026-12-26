@@ -10,7 +10,10 @@ const hub = .397
 export const forkPivot: Point = [0,1.08,-.601]
 export const grip = (side: number): Point => [side*.438,1.204,-.556]
 
-type Model = 0 | 1 | 2
+const modelIds = [0,1,2,3,4,5] as const
+type Model = typeof modelIds[number]
+const mint=0x5de5c4, cream=0xfff2ca, leather=0x733b29
+const scooterRadius=.293, cruiserFront=1.003
 const point = (angle: number, radius: number, x=0): Point => [x,Math.cos(angle)*radius,Math.sin(angle)*radius]
 
 function roadWheel(m:Parts, front:boolean) {
@@ -41,7 +44,8 @@ function roadWheel(m:Parts, front:boolean) {
 function wheel(front:boolean, material:T.Material, model:Model) {
   const m = new Parts()
   if(model===0) roadWheel(m,front)
-  else racingWheel(m,front,model)
+  else if(model===3 || model===5) vintageWheel(m,front,model===3)
+  else racingWheel(m,front,model===4?1:model)
   m.rod(black,[-.122,0,0],[.122,0,0],.082,.082,20)
   const offset = front ? -.119 : -.15
   m.ring(steel,[offset,0,0],.157,.023)
@@ -52,7 +56,8 @@ function wheel(front:boolean, material:T.Material, model:Model) {
     if(i%3===0) m.rod(steel,point(a,.054,offset+.018),point(a+.18,.152,offset),.022,.014,6)
   }
   const mesh = m.build(front ? 'Front wheel' : 'Rear wheel',material)
-  mesh.position.set(0,hub,front ? -axle : axle)
+  if(model===3) mesh.geometry.scale(.85,scooterRadius/hub,scooterRadius/hub)
+  mesh.position.set(0,model===3?scooterRadius:hub,front ? (model===5?-cruiserFront:-axle) : axle)
   return mesh
 }
 
@@ -60,6 +65,13 @@ function bikeMeshes(body:T.Material, gloss:T.Material, lit:T.Material, model:Mod
   const front = wheel(true,body,model), rear = wheel(false,body,model)
   front.position.sub(new T.Vector3(...forkPivot))
   const f = new Parts(forkPivot), lamp = new Parts(forkPivot), m = new Parts(), tail = new Parts()
+  if(model===3) scooty(f,lamp,m,tail)
+  else if(model===5) cruiser(f,lamp,m,tail)
+  else standardFrame(f,lamp,m,tail,model)
+  return [front,rear,f.build('Forks and bars',gloss),lamp.build('Headlight',lit),m.build('Frame and engine',body),tail.build('Tail light',lit)] as const
+}
+
+function standardFrame(f:Parts,lamp:Parts,m:Parts,tail:Parts,model:0|1|2|4) {
   const forkPoint = (side:number,h:number):Point => [.18*side,h,-axle+(h-hub)*.333]
   for(const s of [-1,1]) {
     // Inverted forks, front brake and controls.
@@ -115,8 +127,8 @@ function bikeMeshes(body:T.Material, gloss:T.Material, lit:T.Material, model:Mod
   }
   if(model===0) roadster(f,lamp,m,tail)
   else if(model===1) dirt(f,lamp,m,tail)
+  else if(model===4) rally(f,lamp,m,tail)
   else sport(f,lamp,m,tail)
-  return [front,rear,f.build('Forks and bars',gloss),lamp.build('Headlight',lit),m.build('Frame and engine',body),tail.build('Tail light',lit)] as const
 }
 
 function roadster(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
@@ -193,12 +205,14 @@ export function motorcycle(body:T.Material,gloss:T.Material,lit:T.Material) {
       }
       return {colors,indices}
     }).filter(panel=>panel.indices.length)
-    return {shapes,panels}
+    return {shapes,panels,paint:red,frontAt:parts[0].position.clone(),rearAt:parts[1].position.clone()}
   }
   const models=[variant(meshes)]
   let active=models[0], color=red
   function setPaint(hex:number) {
     color=hex
+    if(active.paint===hex)return
+    active.paint=hex
     const c=new T.Color(hex)
     for(const {colors,indices} of active.panels) {
       for(const i of indices) colors.setXYZ(i,c.r,c.g,c.b)
@@ -206,14 +220,17 @@ export function motorcycle(body:T.Material,gloss:T.Material,lit:T.Material) {
     }
   }
   function setBike(index:number) {
-    if(index!==0 && index!==1 && index!==2) return
-    const next=models[index]??=variant(bikeMeshes(body,gloss,lit,index))
+    const model=modelIds[index]
+    if(model===undefined) return
+    const next=models[model]??=variant(bikeMeshes(body,gloss,lit,model))
     if(active===next) return
     active=next
     meshes.forEach((mesh,i)=>{mesh.geometry=next.shapes[i]})
+    front.position.copy(next.frontAt)
+    rear.position.copy(next.rearAt)
     setPaint(color)
   }
-  return {chassis,fork,front,rear,hub,setBike,setPaint}
+  return {chassis,fork,front,rear,setBike,setPaint}
 }
 
 function racingWheel(m:Parts,front:boolean,model:1|2) {
@@ -326,4 +343,222 @@ function sport(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
     tail.box(0xff182b,[s*.154,1.073,1.211],[.284,.069,.044],.021,[-.054,-s*.27,s*.273])
     tail.box(0xffae88,[s*.154,1.081,1.233],[.246,.018,.016],.004,[-.054,-s*.27,s*.273])
   }
+}
+
+// The scooter uses the same whitewall profile as the cruiser, scaled at the hub.
+function vintageWheel(m:Parts,front:boolean,disc:boolean) {
+  const half=front?.119:.158
+  m.loft(rubber,[[-.7,.222],[-1,.27],[-1,.325],[-.78,.365],[-.42,.389],[0,hub],
+    [.42,.389],[.78,.365],[1,.325],[1,.27],[.7,.222]].map(([x,r])=>[half*x,r,r]),[0,0,0],across,40)
+  m.rod(disc?mint:black,[-half*.7,0,0],[half*.7,0,0],.231,.231,36)
+  for(const s of [-1,1]) {
+    const x=s*half
+    m.loft(cream,[[-.005,.329],[.003,.314],[.003,.284],[-.003,.271],[-.024,.251]]
+      .map(([offset,r])=>[half+offset,r,r]),[0,0,0],[0,0,-s*pi/2],40)
+    m.ring(chrome,[x*.77,0,0],.227,.018)
+    const n=disc?8:18
+    for(let i=0;i<n;i++) {
+      const a=i*2*pi/n
+      if(disc) m.rod(slate,point(a,.166,x*.69),point(a,.166,x*.717),.029,.026,8)
+      else m.rod(chrome,point(a,.052,x*.93),point(a+(i%2?.37:-.37),.23,x*.78),.007,.005,5)
+      m.box(black,point(a,.373,x*.51),[half*.72,.015,.032],0,[a,s*.21,-s*.29])
+    }
+  }
+}
+
+function mudguard(f:Parts,color:number,z:number,r:number,width:number,sweep:number) {
+  const sample=(u:number,v:number):Point=>{
+    const a=(v-.5)*sweep, b=(.5-u)*2.91, radius=r-.086+.13*Math.cos(b)
+    return [width*Math.sin(b),r+radius*Math.cos(a),z+radius*Math.sin(a)]
+  }
+  f.put(surface(14,26,sample),color)
+  for(const u of [0,1]) {
+    for(let i=0;i<13;i++)f.rod(chrome,sample(u,i/13),sample(u,(i+1)/13),.01,.01,5)
+  }
+}
+
+function roundLamp(f:Parts,lamp:Parts,x:number,y:number,z:number,r:number,color:number,light:number) {
+  f.rod(color,[x,y,z+r*1.36],[x,y,z+.19*r],r*.63,r,24)
+  f.rod(chrome,[x,y,z+.2*r],[x,y,z],r,r*.986,24)
+  f.rod(black,[x,y,z],[x,y,z-.07*r],r*.9,r*.86,24)
+  lamp.oval(light,[x,y,z-.05*r],[r*.816,r*.816,r*.21])
+  lamp.oval(0xffffeb,[x,y+.16*r,z-.187*r],[r*.65,r*.52,r*.106])
+}
+
+function classicBars(f:Parts,s:number,round:boolean) {
+  f.rod(chrome,[0,1.15,-.62],[.295*s,1.205,-.608],.032)
+  f.rod(chrome,[.288*s,1.205,-.608],[.59*s,1.203,-.526],.028)
+  f.rod(black,[.327*s,1.205,-.586],[.573*s,1.203,-.532],.041)
+  f.rod(chrome,[.308*s,1.196,-.625],[.528*s,1.155,-.646],.012)
+  f.rod(chrome,[.28*s,1.203,-.622],[.49*s,1.395,-.651],.012)
+  const dims:Point=round?[.084,.084,.029]:[.122,.064,.032]
+  f.oval(chrome,[.523*s,1.427,-.658],dims,[0,-s*.31,0])
+  f.oval(0x639dbf,[.515*s,1.427,-.645],[dims[0]*.88,dims[1]*.88,.025],[0,-s*.31,0])
+}
+
+function scooty(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  mudguard(f,mint,-axle,scooterRadius,.153,2.67)
+  roundLamp(f,lamp,0,1.219,-.82,.131,mint,0xffe390)
+  f.oval(mint,[0,1.187,-.643],[.357,.105,.114])
+  f.oval(slate,[0,1.243,-.56],[.122,.058,.056])
+  f.rod(mint,[0,.448,-.728],[0,1.207,-.626],.081)
+  // The leg shield curves back into the floorboards, leaving the centre open.
+  m.loft(mint,[[.288,0,0,-.26],[.327,.391,.203,-.285],[.413,.442,.137,-.375],
+    [.6,.424,.123,-.461],[.878,.396,.139,-.543],[1.023,.365,.132,-.571],[1.106,.215,.107,-.586],[1.12,0,0,-.587]])
+  m.loft(cream,[[.341,.17,.022,-.438],[.532,.21,.053,-.542],[.886,.228,.066,-.63],[1.057,.193,.059,-.63],[1.106,0,0,-.65]])
+  m.rod(cream,[0,.553,-.761],[0,1.117,-.692],.063,.071)
+  for(let i=0;i<3;i++)m.box(slate,[0,.739+.041*i,-.799+.005*i],[.074,.017,.015],.005,[.123,0,0])
+  m.rod(red,[0,.946,-.724],[0,.946,-.79],.053,.053,6)
+  m.box(cream,[0,.946,-.79],[.068,.024,.006])
+  m.box(cream,[0,.946,-.79],[.024,.068,.007])
+  m.box(mint,[0,.351,-.021],[.921,.086,.786],.042)
+  m.box(cream,[0,.331,-.013],[.937,.026,.732],.011)
+  m.loft(mint,[[.263,.164,.156],[.45,.208,.204],[.68,.217,.245],[.822,.223,.264],[.853,0,0]],[0,0,.299])
+  cowl(m,mint,[[.212,.586,0,0],[.306,.566,.249,.182],[.485,.564,.353,.267],[.796,.575,.372,.269],
+    [.958,.606,.341,.24],[1.101,.616,.252,.195],[1.19,.604,.141,.133],[1.215,.601,0,0]])
+  cowl(m,leather,[[-.022,.84,0,0],[.049,.852,.168,.065],[.248,.86,.234,.067],[.507,.888,.249,.083],
+    [.866,.904,.241,.076],[.975,.888,.184,.064],[1.018,.877,0,0]])
+  for(const s of [-1,1]) {
+    classicBars(f,s,true)
+    f.rod(steel,[s*.129,scooterRadius,-axle],[s*.129,.659,-.729],.037)
+    f.rod(mint,[s*.137,.421,-.79],[s*.128,.604,-.741],.056)
+    f.rod(chrome,[s*.119,scooterRadius,-axle],[s*.173,scooterRadius,-axle],.059,.048)
+    m.rod(steel,[s*.149,scooterRadius,axle],[s*.155,.37,.286],.061)
+    m.oval(black,[s*.308,.393,.018],[.146,.023,.339])
+    const outward:Point=[0,0,-s*pi/2]
+    m.loft(cream,[[.244,.121,.33],[.359,.14,.317],[.39,.119,.293],[.395,.089,.267],[.395,0,0]],[0,.581,.724],outward)
+    m.loft(red,[[.391,.1,.278],[.403,.087,.252],[.403,0,0]],[0,.581,.724],outward)
+    for(let i=0;i<3;i++)m.box(chrome,[s*.404,.581,.74+i*.044],[.011,.096,.015],0,[-.37,0,0])
+    m.oval(red,[s*.275,.873,-.625],[.049,.118,.036],[.22,0,0])
+    m.rod(chrome,[s*.189,.793,.843],[s*.202,.921,1.057],.021)
+    m.rod(chrome,[s*.202,.921,1.057],[s*.202,.921,1.173],.021)
+    m.oval(steel,[s*.255,.647,1.075],[.076,.056,.041])
+    tail.oval(0xff9a0b,[s*.255,.647,1.092],[.064,.048,.042])
+  }
+  for(let i=0;i<3;i++)m.rod(chrome,[-.211,.921,1.054+i*.06],[.211,.921,1.054+i*.06],.016)
+  m.box(cream,[0,.626,1.174],[.299,.241,.088],.042)
+  tail.box(0xff2512,[0,.668,1.22],[.252,.119,.062],.027)
+  tail.box(0xffa688,[0,.689,1.252],[.164,.019,.004])
+  m.rod(steel,[-.205,.246,.475],[-.241,.235,1.03],.064,.077)
+  m.rod(black,[-.241,.235,1.031],[-.245,.235,1.052],.051)
+}
+
+function rally(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  // Split fairing, tall smoke screen, beak and a pair of auxiliary fog lamps.
+  cowl(f,red,[[-1.32,.882,0,0],[-1.282,.909,.164,.033],[-1.07,.938,.244,.065],[-.854,.956,.253,.071],[-.593,.897,.147,.031],[-.566,.89,0,0]],'twin')
+  f.box(black,[0,1.136,-.839],[.561,.412,.238],.078,[.276,0,0])
+  cowl(f,0x1f4260,[[-1.038,1.213,0,0],[-.992,1.272,.232,.053],[-.833,1.497,.225,.065],[-.696,1.627,.214,.027],[-.678,1.634,0,0]])
+  f.rod(steel,[-.217,1.629,-.702],[.217,1.629,-.702],.011)
+  f.box(slate,[0,1.09,-.981],[.511,.184,.073],.032,[.227,0,0])
+  cowl(m,red,[[-.64,.931,0,0],[-.533,.924,.269,.182],[-.381,.937,.299,.228],[-.263,.919,.241,.2],[-.037,.832,.171,.122],[.201,.781,0,0]])
+  cowl(m,black,[[-.221,1.046,0,0],[-.142,.939,.148,.087],[.1,.85,.169,.077],[.387,.866,.193,.064],[.552,.938,.204,.081],[.936,.968,.223,.061],[1.079,.945,0,0]])
+  m.box(red,[0,.883,.792],[.44,.12,.782],.046,[-.087,0,0])
+  m.box(black,[0,.887,1.105],[.431,.169,.179],.036)
+  tail.box(0xff1b13,[0,.891,1.194],[.358,.1,.041],.018)
+  tail.box(0xff875a,[0,.909,1.215],[.286,.024,.008])
+  // A rolled sleeping mat is lashed to the rear carrier.
+  m.box(slate,[0,1.005,1.019],[.692,.047,.355],.021)
+  m.rod(0xf8a914,[-.336,1.14,1.014],[.336,1.14,1.014],.122,.122,16)
+  for(const s of [-1,1]) {
+    f.box(red,[s*.299,1.137,-.814],[.119,.339,.264],.039,[.331,s*.12,s*.055])
+    lamp.box(0xe9fcff,[s*.131,1.102,-1.018],[.2,.088,.042],.017,[.227,0,s*.115])
+    roundLamp(f,lamp,s*.372,.997,-.928,.084,black,gold)
+    f.rod(steel,[s*.148,.942,-.751],[s*.394,.983,-.831],.024)
+    f.rod(black,[s*.564,1.206,-.531],[s*.659,1.209,-.642],.027)
+    f.box(red,[s*.514,1.214,-.711],[.387,.158,.104],.045,[0,-s*.325,s*.173])
+    f.box(black,[s*.555,1.159,-.744],[.257,.062,.038],.016,[0,-s*.325,s*.173])
+    f.rod(black,[s*.295,1.209,-.601],[s*.546,1.392,-.637],.017)
+    f.box(black,[s*.568,1.408,-.639],[.19,.102,.062],.028,[0,-s*.285,s*.25])
+    f.box(0x91c4dd,[s*.561,1.408,-.614],[.157,.08,.029],.013,[0,-s*.285,s*.25])
+    const rake: Point=[.324,-s*.139,0]
+    m.box(cream,[s*.272,.795,-.442],[.161,.454,.292],.055,rake)
+    m.box(red,[s*.34,.933,-.451],[.063,.173,.31],.027,rake)
+    for(let i=0;i<3;i++)m.box(black,[s*.359,.693+.054*i,-.452-.023*i],[.023,.022,.188],0,rake)
+    m.rod(steel,[s*.194,.286,-.272],[s*.402,.472,-.433],.026)
+    m.rod(steel,[s*.402,.472,-.433],[s*.401,.876,-.502],.026)
+    m.rod(steel,[s*.401,.876,-.502],[s*.23,.917,-.331],.026)
+    m.rod(black,[s*.17,.835,.458],[s*.352,.828,.867],.036)
+    // Each aluminium pannier has corner guards, a painted inset and reflectors.
+    const x=s*.384
+    m.box(black,[x,.778,.805],[.302,.421,.632],.038)
+    m.box(steel,[x,.781,.805],[.316,.342,.645],.031)
+    m.box(red,[x+s*.154,.766,.805],[.027,.246,.536],.013)
+    m.box(black,[x+s*.17,.885,.805],[.026,.137,.093],.012)
+    m.box(chrome,[x+s*.187,.853,.805],[.011,.032,.058])
+    // Snowcap decals face out on both cases.
+    for(const peak of [-1,1]) {
+      m.put(surface(1,1,(u,v)=>[x+s*.171,.663+v*(peak>0?.14:.099),.805+.095*peak+s*(.5-u)*(1-v)*.265]),cream)
+    }
+    m.box(black,[x,.976,.805],[.332,.082,.675],.024)
+    for(const end of [-1,1]) {
+      m.box(slate,[x+s*.15,.756,.805+end*.264],[.052,.382,.067],.012)
+      m.box(slate,[x,.99,.805+end*.197],[.341,.07,.061],.011)
+    }
+    m.box(black,[x,.795,1.128],[.222,.195,.021],.01)
+    tail.box(0xff5317,[x,.815,1.143],[.182,.082,.019],.008)
+    m.rod(black,[s*.184,1.14,1.014],[s*.231,1.14,1.014],.128,.128,16)
+    m.ring(0xc55d0b,[s*.337,1.14,1.014],.079,.011)
+  }
+}
+
+function cruiser(f:Parts,lamp:Parts,m:Parts,tail:Parts) {
+  mudguard(f,red,-cruiserFront,hub,.163,2.52)
+  mudguard(m,red,axle,hub,.211,3.29)
+  roundLamp(f,lamp,0,1.034,-.961,.188,black,0xffda72)
+  f.rod(chrome,[-.221,1.086,-.6],[.221,1.086,-.6],.043)
+  f.rod(slate,[0,1.03,-.598],[0,1.166,-.621],.079)
+  m.loft(red,[[.7,0,0],[.745,.133,.209],[.837,.26,.348],[.972,.282,.363],
+    [1.061,.232,.298],[1.104,.117,.152],[1.111,0,0]],[0,0,-.315],[-.083,0,0])
+  m.rod(chrome,[0,1.077,-.449],[0,1.116,-.449],.067)
+  cowl(m,leather,[[-.041,.938,0,0],[.031,.88,.169,.061],[.245,.837,.224,.069],[.457,.855,.246,.075],
+    [.591,.924,.254,.087],[.892,.925,.216,.09],[.997,.907,0,0]])
+  m.box(leather,[0,1.102,.99],[.417,.294,.127],.061,[.167,0,0])
+  m.box(black,[0,1.082,1.037],[.364,.243,.062],.026,[.167,0,0])
+  m.rod(black,[0,.888,.913],[0,.807,1.133],.07)
+  m.rod(black,[0,.792,1.101],[0,.792,1.196],.081,.115,20)
+  m.rod(chrome,[0,.792,1.192],[0,.792,1.228],.118,.117,20)
+  tail.oval(0xff2611,[0,.792,1.226],[.099,.099,.057])
+  tail.oval(0xff9f61,[0,.824,1.261],[.066,.022,.025])
+  m.rod(slate,[-.227,.452,-.011],[.227,.452,-.011],.201,.201,24)
+  for(const s of [-1,1]) {
+    classicBars(f,s,false)
+    const forkAt=(v:number):Point=>[s*.182,hub+.726*v,-cruiserFront+.424*v]
+    f.rod(chrome,forkAt(-.03),forkAt(1.02),.043)
+    f.rod(slate,forkAt(-.056),forkAt(.375),.057)
+    f.rod(chrome,forkAt(.323),forkAt(.389),.061)
+    f.rod(black,forkAt(.633),forkAt(.97),.063)
+    f.rod(steel,[s*.11,hub,-cruiserFront],[s*.253,hub,-cruiserFront],.052)
+    f.rod(chrome,forkAt(.837),[s*.322,1.007,-.754],.018)
+    roundLamp(f,lamp,s*.316,1.007,-.828,.067,chrome,0xff970a)
+    m.rod(black,[s*.167,.386,.118],[s*.174,.409,.824],.05)
+    m.rod(chrome,[s*.203,.405,.805],[s*.204,.87,.597],.044)
+    for(let i=0;i<6;i++)m.rod(black,[s*.203,.47+i*.05,.776-i*.022],[s*.203,.499+i*.05,.763-i*.022],.061)
+    m.rod(black,[s*.158,.263,.207],[s*.146,.827,.617],.046)
+    m.rod(black,[s*.161,.237,-.332],[s*.144,.879,-.54],.046)
+    m.rod(black,[s*.161,.237,-.332],[s*.162,.248,.255],.048)
+    m.rod(chrome,[s*.178,.374,.11],[s*.431,.374,.11],.042)
+    m.oval(cream,[s*.235,.931,-.381],[.054,.096,.178],[-.125,0,0])
+    m.oval(gold,[s*.28,.928,-.391],[.017,.048,.105],[-.125,0,0])
+    m.rod(chrome,[s*.186,.458,-.05],[s*.253,.458,-.05],.139,.139,24)
+    m.rod(black,[s*.253,.458,-.05],[s*.26,.458,-.05],.091,.091,20)
+    m.rod(chrome,[s*.26,.458,-.05],[s*.265,.458,-.05],.041,.041,6)
+    // Low twin pipes and the rear luggage rail stay visible in chase view.
+    m.rod(chrome,[s*.124,.656,-.246],[s*.213,.58,-.327],.052)
+    m.rod(chrome,[s*.213,.582,-.327],[s*.23,.261,-.337],.052)
+    m.rod(chrome,[s*.23,.261,-.337],[s*.297,.256,.356],.054)
+    m.rod(chrome,[s*.297,.256,.345],[s*.318,.34,1.157],.088,.112,16)
+    m.rod(slate,[s*.298,.26,.372],[s*.298,.264,.409],.091,.094,16)
+    m.rod(slate,[s*.315,.329,1.059],[s*.317,.332,1.097],.113,.114,16)
+    m.rod(black,[s*.318,.34,1.157],[s*.318,.342,1.163],.087,.087,16)
+    m.rod(chrome,[s*.214,.728,.765],[s*.213,1.136,1.011],.021)
+    m.rod(chrome,[s*.213,1.136,1.011],[s*.181,1.232,1.031],.021)
+    m.rod(chrome,[s*.168,.799,.926],[s*.322,.779,1.03],.022)
+    tail.oval(0xff9310,[s*.313,.779,1.044],[.069,.052,.068])
+    // The finned cylinders fan forward and backward around the crankshaft.
+    const barrel=(v:number):Point=>[0,.456+v,-.08+s*.59*v]
+    m.rod(black,barrel(.034),barrel(.345),.155,.177,10)
+    for(let i=0;i<5;i++)m.rod(steel,barrel(.143+i*.035),barrel(.157+i*.035),.188,.188,10)
+    m.rod(chrome,barrel(.31),barrel(.36),.186,.186,10)
+  }
+  m.rod(chrome,[-.188,1.232,1.031],[.188,1.232,1.031],.021)
 }

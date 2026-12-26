@@ -1,6 +1,6 @@
 // Start at the title screen in a fresh session with sound on, web or offline.
 // Optionally set window.hornCase to 'fail', 'mute' or 'restart' before running
-// agent-browser eval --stdin < tests/slow-horn.browser.js. Click 60s test ride,
+// agent-browser eval --stdin < tests/slow-horn.browser.js. Choose 60s test ride, start the ride,
 // then read the result with agent-browser eval 'window.hornCheck'.
 void (window.hornCheck = (async () => {
   const scenario = window.hornCase ?? 'play'
@@ -51,7 +51,7 @@ void (window.hornCheck = (async () => {
       }
       return response
     }
-    await new Promise(resolve => button('trial').addEventListener('click', resolve, {once: true}))
+    await new Promise(resolve => button('startTrial').addEventListener('click', resolve, {once: true}))
     const steering = button('steering')
     steering.value = '0.94' // Pass the first vehicle without starting a crash line.
     steering.dispatchEvent(new Event('input'))

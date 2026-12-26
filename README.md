@@ -14,7 +14,7 @@ Your bike speeds up as you ride. Follow the blue pharmacy bags for a safe route 
 
 Ride through a green gate to deliver, recover a heart and build a multiplier up to 5x. Pack eight bags for your first full order, then alternate between 14 and 18. Full orders pay that many extra coins. A partial order still counts as a delivery. Missing a gate keeps your cargo but breaks the streak. Crashing also breaks it.
 
-**60s test ride** gives you one minute to make five deliveries on a repeatable route. A win unlocks Test ride violet. On the next attempt, each delivery shows how far ahead or behind your best run you are.
+**60s test ride** lets you borrow any bike for free. Pick one with the arrows and make five deliveries in one minute. Restarts keep your loaner. Returning to the menu restores your own bike. A win unlocks Test ride violet. On the next attempt, each delivery shows how far ahead or behind your best run you are.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -41,6 +41,9 @@ In the [garage](checks/garage-gt.jpg), drag to rotate the bike or tap Rotate. Th
 | --- | ---: | --- |
 | Galli Dirt | 150 | Earn three extra coins each time you jump over traffic. |
 | Ring Road GT | 350 | Earn two extra coins per smash. |
+| Ason Scooty | 225 | Earn an extra coin every five bags. |
+| Mustang Rally | 525 | Earn five extra coins per full order. |
+| Sajha Cruiser | 750 | Earn two extra coins per close pass. |
 | Maya pass | 450 | Start each endless ride with a shield. |
 | Full tank | 650 | Start each endless ride ready to boost. |
 

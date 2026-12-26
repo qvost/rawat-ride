@@ -33,6 +33,7 @@ const held=new Set<string>()
 let gesture:{x:number,y:number,id:number,drag:boolean,goal:number}|null=null
 let turn=0, goal=0, selection=0, last=0, targetTime=0
 let shop:'bike'|'paint'|'kit'|'rider'='bike'
+let choosingTrial=false, trialBike=0
 let closeUp=false, zoom=0
 let world:ReturnType<typeof createWorld>
 const prompt=el('#prompt'), impact=el('#impact'), boost=el<HTMLButtonElement>('#power')
@@ -131,11 +132,12 @@ function start(course:Course='endless') {
   cancelGesture()
   if(mode==='pause')save.collect(ride)
   world.reset()
-  ride=new Ride(feedback,undefined,course,save.runs,bikes[save.bike],kits[save.kit])
+  const bike=course==='trial'?trialBike:save.bike
+  ride=new Ride(feedback,undefined,course,save.runs,bikes[bike],kits[save.kit])
   document.body.dataset.course=course
   targetTime=0
   impact.hidden=true
-  world.rider.setBike(save.bike)
+  world.rider.setBike(bike)
   world.rider.setPaint(paints[save.paint].color)
   formatHealth()
   syncHud()
@@ -276,8 +278,9 @@ function feedback(name:EventName,item?:Item) {
     case 'clear': {
       const trick=ride.flipDuration && name==='clear'
       const oncoming=name==='near' && (item?.velocity??0)<0
-      const message=oncoming?'Oncoming! +2 coins':trick?'Backflip!':ride.glide?'No petrol!':name==='near'?'Too close!':'Clean jump!'
-      if(prompt.hidden)announce(ride.course==='trial'||oncoming?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
+      const coins=(oncoming?2:0)+(ride.bike.bonus==='pass' && name==='near'?2:0)
+      const message=coins?(oncoming?'Oncoming!':'Too close!')+' +'+coins+' coins':trick?'Backflip!':ride.glide?'No petrol!':name==='near'?'Too close!':'Clean jump!'
+      if(prompt.hidden)announce(ride.course==='trial'||coins?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
       audio.sfx('near')
       react(trick?'flip':name)
       break
@@ -316,7 +319,7 @@ function preview(index:number) {
   el('#bikeChoice').hidden=el('#perk').hidden=!bike&&shop!=='kit'
   el('.swatches').hidden=el('#paintName').hidden=!paint
   el('.riders').hidden=shop!=='rider'
-  equip.hidden=shop==='rider'
+  equip.hidden=choosingTrial||shop==='rider'
   for(const category of ['bike','paint','kit','rider'])el('#'+category+'Tab').setAttribute('aria-pressed',String(category===shop))
   text('wallet',number(save.coins))
   world.rider.setBike(bike?index:save.bike)
@@ -334,6 +337,7 @@ function preview(index:number) {
       b.textContent=i===index?'✓':''
     })
   }
+  if(choosingTrial)return
   const owned=(bike?save.ownedBikes:paint?save.owned:save.ownedKits).has(index)
   const equipped=index===save[shop]
   const price=owned?0:(paint?paints:catalog)[index].price
@@ -346,7 +350,10 @@ function chooseShop(category:typeof shop) {
   shop=category
   preview(shop==='rider'?0:save[shop])
 }
-function garage() {
+function garage(trial=false) {
+  choosingTrial=trial
+  el('#shopTabs').hidden=el('#paintShop .record').hidden=trial
+  el('#trialChoice').hidden=el('#startTrial').hidden=!trial
   shop='bike'
   selection=save.bike
   turn=goal=0
@@ -377,12 +384,16 @@ function wireControls(){
     if(event.target instanceof Element && event.target.closest('button') && mode!=='play' && mode!=='soundboard')audio.sfx('click')
   },true)
   listen('#play,#startRide',()=>start())
-  listen('#trial',()=>start('trial'))
+  listen('#trial',()=>garage(true))
+  listen('#startTrial',()=>{
+    trialBike=selection
+    start('trial')
+  })
   listen('#again,#restart',()=>start(ride.course))
   listen('#pause',pause)
   listen('#resume',resume)
   listen('.exit,#back',exit)
-  listen('#garage,#customize',garage)
+  listen('#garage,#customize',()=>garage())
   listen('#natural',()=>selectRider(true))
   listen('#arcade',()=>selectRider(false))
   listen('#bikeTab',()=>chooseShop('bike'))
@@ -396,7 +407,7 @@ function wireControls(){
   listen('#prevBike',()=>cycle(-1))
   listen('#nextBike',()=>cycle(1))
   listen('#equip',()=>{
-    if(shop!=='rider')save.equip(selection,shop)
+    if(!choosingTrial && shop!=='rider')save.equip(selection,shop)
     preview(selection)
     audio.sfx('shield')
   })
@@ -481,8 +492,15 @@ function wireControls(){
     else if(mode==='menu' && (code==='Enter'||code==='Space') && !e.repeat && !document.activeElement?.matches('button')){e.preventDefault();start()}
     else if(mode==='garage'){
       if(code==='Escape')exit()
+      if(choosingTrial && code==='Enter' && !e.repeat && !document.activeElement?.matches('button')) {
+        e.preventDefault()
+        el('#startTrial').click()
+      }
       if(code==='ArrowLeft'||code==='ArrowRight'){
-        goal+=code==='ArrowRight'?1:-1
+        e.preventDefault()
+        const step=code==='ArrowRight'?1:-1
+        if(choosingTrial)cycle(step)
+        else goal+=step
         invalidate()
       }
     }

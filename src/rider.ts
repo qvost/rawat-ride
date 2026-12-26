@@ -141,7 +141,7 @@ export function createRider() {
   const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
   const gloss=new T.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.12})
   const light=new T.MeshBasicMaterial({vertexColors:true})
-  const {chassis,fork,front,rear,hub,setPaint,setBike}=motorcycle(paint,gloss,light)
+  const {chassis,fork,front,rear,setPaint,setBike}=motorcycle(paint,gloss,light)
   const {head,portraitReady,setChase}=portrait(cloth), pack=deliveryBag(cloth)
   const arms=[arm(-1,cloth),arm(1,cloth)]
   root.add(chassis,fork,rear)
@@ -178,7 +178,7 @@ export function createRider() {
     const dt=T.MathUtils.clamp(t-last,0,.1)
     last=t
     const fast=Math.min(1,speed/23), idle=1-fast, breathe=Math.sin(t*2.9)*idle
-    spin=(spin-speed*dt/hub)%(Math.PI*2)
+    spin=(spin-speed*dt/rear.position.y)%(Math.PI*2)
     rear.rotation.x=front.rotation.x=spin
     fork.rotation.y=-steer*.154
     chassis.position.y=fast*.007*Math.sin(t*21)+.023*lift

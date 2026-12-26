@@ -36,7 +36,10 @@ for (const {transition, drag} of [
       const track = document.querySelector('#track')
       track.addEventListener('pointerdown', e => { window.held = e.pointerId }, {once: true})
     })()`)
-    if (transition !== 'menu start') browser('click', '#trial')
+    if (transition !== 'menu start') {
+      browser('click', '#trial')
+      browser('click', '#startTrial')
+    }
     browser('mouse', 'move', '195', '422')
     browser('mouse', 'down')
     const captured = 'document.querySelector("#track").hasPointerCapture(window.held)'

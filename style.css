@@ -162,12 +162,12 @@ body[data-mode=garage] canvas:active{cursor:grabbing}
 @media(max-aspect-ratio:92/100){
   .paint-menu{position:absolute;bottom:var(--bottom);left:50%;translate:-50%;width:min(91vw,425px);padding:20px 26px;border-radius:24px}
   .paint-menu h2{display:none}.paint-menu .under{margin-top:16px}.swatches{margin:3px 0 12px}.swatches button{max-width:6.1vh;aspect-ratio:1}
-  #equip{margin-top:12px;height:6.4vh;min-height:38px}:is(#paintName,#bikeName){font-size:3.45vh}
+  :is(#equip,#startTrial){margin-top:12px;height:6.4vh;min-height:38px}:is(#paintName,#bikeName){font-size:3.45vh}
   .paint-menu .under button{height:clamp(36px,5vh,50px)}#paintShop{background:linear-gradient(0deg,#091a449e,transparent 68%)}
 }
 @media(max-width:530px){.guide{gap:12px;margin-top:20px}.guide span{flex-basis:38px}.guide svg{width:19px}.guide>div{gap:12px}.close{width:35px;top:14px;right:14px}dialog{padding:23px 19px}#results h2{font-size:clamp(32px,10vw,42px)}}
 @media(max-height:600px) and (orientation:landscape){
- .paint-menu{padding:13px 18px;border-radius:17px}.paint-menu h2{display:none}.swatches{margin:8px 0 10px}.swatches button{max-width:12vh}:is(#paintName,#bikeName){font-size:6vh}#equip{height:10vh;margin-top:12px;font-size:6vh}.paint-menu .under{margin-top:14px}.paint-menu .under button{height:10vh;font-size:14px}
+ .paint-menu{padding:13px 18px;border-radius:17px}.paint-menu h2{display:none}.swatches{margin:8px 0 10px}.swatches button{max-width:12vh}:is(#paintName,#bikeName){font-size:6vh}:is(#equip,#startTrial){height:10vh;margin-top:12px;font-size:6vh}.paint-menu .under{margin-top:14px}.paint-menu .under button{height:10vh;font-size:14px}
  dialog{border-radius:20px;padding:18px 24px}dialog .primary{height:42px;margin-top:12px;font-size:26px}dialog .under{margin-top:16px}dialog .under button{height:37px}dialog h2,#how h2,#voices h2{font-size:30px}.total{margin:12px 0;gap:3px}.total b{font-size:43px}.stats{font-size:18px}#recap{margin:8px 0 0;font-size:15px}
  .guide{font-size:14px;gap:8px;margin-top:15px}.guide>div{gap:6px}.guide span{font-size:20px;flex-basis:40px}
 }
@@ -188,7 +188,8 @@ body:not([data-mode=garage]) #zoom{display:none}
 #power.kakro svg{color:#b0ff32}
 #trialInfo{font-variant-numeric:tabular-nums}
 #trial span{gap:.33em}
-#equip span{white-space:nowrap;font-size:min(1em,6.8vw)}
+#trialChoice{color:var(--yellow);margin-bottom:12px;font-size:clamp(16px,2.4vh,22px)}
+:is(#equip,#startTrial) span{white-space:nowrap;font-size:min(1em,6.8vw)}
 #bikeChoice{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:6px;margin:clamp(18px,3.3vh,32px) auto 12px}
 #bikeChoice button{background:#294379;border-radius:50%;width:clamp(40px,5.6vh,56px);aspect-ratio:1}
 #bikeName{font-size:clamp(22px,min(7vw,3.65vh),36px)}

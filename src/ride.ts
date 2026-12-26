@@ -22,9 +22,12 @@ export type Item = {kind:ItemKind, x:number, z:number, velocity:number, passed:b
 export const barrier = {width:2.45,length:.55,height:.87}
 export type EventName = Power|'bag'|'gold'|'packed'|'save'|'warning'|'delivery'|'miss'|'jump'|'hit'|'boost'|'ready'|'smash'|'near'|'clear'|'finish'|'flip'
 export const bikes = [
-  {name:'Pharmacy 125', price:0, perk:'Earn coins for bags and full orders', clear:0, smash:0},
-  {name:'Galli Dirt', price:150, perk:'+3 coins per traffic jump', clear:3, smash:0},
-  {name:'Ring Road GT', price:350, perk:'+2 coins per smash', clear:0, smash:2},
+  {name:'Pharmacy 125', price:0, perk:'Earn coins for bags and full orders', bonus:'none'},
+  {name:'Galli Dirt', price:150, perk:'+3 coins per traffic jump', bonus:'jump'},
+  {name:'Ring Road GT', price:350, perk:'+2 coins per smash', bonus:'smash'},
+  {name:'Ason Scooty', price:225, perk:'+1 coin every 5 bags', bonus:'bags'},
+  {name:'Mustang Rally', price:525, perk:'+5 coins per full order', bonus:'order'},
+  {name:'Sajha Cruiser', price:750, perk:'+2 coins per close pass', bonus:'pass'},
 ] as const
 export const kits = [
   {name:'Standard', price:0, perk:'Start endless rides without gear', shield:false, charge:0},
@@ -228,6 +231,7 @@ export class Ride {
 
   private takeBags(obj:Item, amount:number) {
     const wasPacked=this.packed
+    if(this.bike.bonus==='bags' && this.bags%5+amount>=5)this.coins++
     this.bags+=amount
     this.cargo+=amount
     this.coins+=amount*(this.express?2:1)
@@ -310,11 +314,11 @@ export class Ride {
           if(kind==='gold' && this.y<=.8 && !this.magnet && !this.glide)continue
           obj.passed=true
           if(kind==='clinic') {
-            this.orderBonus=this.packed?this.target:0
+            this.orderBonus=this.packed?this.target+(this.bike.bonus==='order'?5:0):0
             if(this.orderBonus) {
               this.fullOrders++
               this.coins+=this.orderBonus
-              this.bonus+=this.orderBonus*25*this.multiplier
+              this.bonus+=this.target*25*this.multiplier
             }
             this.cargo=0
             this.deliveries++
@@ -340,7 +344,7 @@ export class Ride {
           obj.passed=true
           if(this.boost>0) {
             this.smashes++
-            this.coins+=this.bike.smash
+            if(this.bike.bonus==='smash')this.coins+=2
             this.bonus+=60*this.multiplier
             this.emit('smash',obj)
           } else if(this.glide) {
@@ -363,7 +367,8 @@ export class Ride {
       } else if(obj.z>=length) {
         obj.passed=true
         if(obj.closest<.61 && this.safety<=0 && this.boost<=0) {
-          if(obj.closest<0 && !this.glide)this.coins+=this.bike.clear
+          if(obj.closest<0 && !this.glide && this.bike.bonus==='jump')this.coins+=3
+          if(obj.closest>=0 && this.bike.bonus==='pass')this.coins+=2
           const oncoming=obj.velocity<0 && obj.closest>=0
           if(oncoming)this.coins+=2
           this.bonus+=(this.flipDuration && obj.closest<0 ? 150 : oncoming?100:50)*this.multiplier
