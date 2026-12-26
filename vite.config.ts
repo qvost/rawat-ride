@@ -47,5 +47,5 @@ export default defineConfig(({mode}) => ({
       }},
     }),
   },
-  server: { watch: { ignored: ['**/checks/**', '**/Rawat-Rush.html', '**/models/**'] } }
+  server: { watch: { ignored: ['**/checks/**', '**/Rawat-Rush.html', '**/Rawat-Ride.html', '**/models/**'] } }
 }))

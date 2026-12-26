@@ -1,5 +1,5 @@
 {
-  "name": "rawat-rush",
+  "name": "rawat-ride",
   "private": true,
   "portless": "rawat",
   "type": "module",
@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "npm run build:site && npm run build:offline",
     "build:site": "tsc --noEmit && vite build",
-    "build:offline": "vite build --mode offline --outDir dist-offline && cp dist-offline/index.html Rawat-Rush.html",
+    "build:offline": "vite build --mode offline --outDir dist-offline && cp dist-offline/index.html Rawat-Ride.html",
     "test": "tsx --test tests/*.test.ts",
     "model": "node scripts/export-rider.mjs && node scripts/export-rider.mjs --natural"
   },

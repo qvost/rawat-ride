@@ -1,8 +1,8 @@
-# Rawat Rush
+# Rawat Ride
 
-Made by [qvost](https://github.com/qvost). See [Siddid Pandey's portfolio](https://qvost.vercel.app/) or open [About Rawat Rush](checks/about.png) from the title screen.
+Made by [qvost](https://github.com/qvost). See [Siddid Pandey's portfolio](https://qvost.vercel.app/) or open [About Rawat Ride](checks/about.png) from the title screen.
 
-[Play Rawat Rush](https://rawat-ride.vercel.app/) in a WebGL 2 browser. Sound starts on your first interaction. For offline play, run `npm run build` after installing the dependencies and open `Rawat-Rush.html`. The file includes all music, voices, models and fonts.
+[Play Rawat Ride](https://rawat-ride.vercel.app/) in a WebGL 2 browser. Sound starts on your first interaction. For offline play, run `npm run build` after installing the dependencies and open `Rawat-Ride.html`. The file includes all music, voices, models and fonts.
 
 The waveform button opens the [soundboard](checks/race.jpg). Choose Test ride, Reactions, Gang or Race and tap a recording to preview it. Tap again to stop, or try **Surprise me**. Choose **Set as horn** to play that line during a ride. Previews work while the game is muted. Closing the board restores your sound setting.
 
@@ -69,7 +69,7 @@ Use Node.js 22.12 or later and npm. Run `npm ci` to install locked dependencies.
 
 - `npm run dev` starts Vite. For a named local site use `portless rawat npm run dev`.
 - `npm test` runs focused checks for scoring, charge, crashes, route safety, the time limit, saved records, purchases, speed, power-ups, reaction variety, shayari timing and soundboard coverage.
-- `npm run build` checks types and creates both the web build in `dist/` and the standalone `Rawat-Rush.html`.
+- `npm run build` checks types and creates both the web build in `dist/` and the standalone `Rawat-Ride.html`.
 - `npm run build:site` checks types and builds only the website. `npm run build:offline` creates only the standalone game.
 - `npm run model` exports both riders and reloads each GLB to compare animated poses. It requires agent-browser and local Chromium.
 

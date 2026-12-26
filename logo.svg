@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -5 652 375" role="img" aria-label="Rawat Rush">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -5 652 375" role="img" aria-label="Rawat Ride">
 <defs>
   <linearGradient id="white" x2="0" y2="1"><stop offset=".48" stop-color="#fffef5"/><stop offset=".5" stop-color="#e9f4ff"/><stop offset="1" stop-color="#b9defa"/></linearGradient>
   <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff89a"/><stop offset=".17" stop-color="#ffe73b"/><stop offset=".49" stop-color="#ffda00"/><stop offset=".51" stop-color="#ffc407"/><stop offset="1" stop-color="#ff8c04"/></linearGradient>
   <path id="R" fill-rule="evenodd" d="M0 119V0H78L94 15V56L75 72L100 119H59L39 79H34V119ZM34 27V53H55L60 48V31L55 27Z"/>
   <path id="A" fill-rule="evenodd" d="M-1 119L23 0H78L100 119H64L61 100H36L33 119ZM40 74H58L50 26H48Z"/>
   <g id="top"><use href="#R"/><use href="#A" x="98"/><path transform="translate(193 0)" d="M0 0H35L38 73L56 0H86L92 73L104 0H139L112 119H72L65 61L50 119H9Z"/><use href="#A" x="328"/><path d="M414 0H516L508 32H477V119H441V32H414Z"/></g>
-  <g id="bottom"><use href="#R"/><path d="M103 0H138V86L143 91H159L164 86V0H199V97L177 119H121L103 102Z"/><path d="M208 119V90H266V76L209 57V20L229 0H302L299 29H244V40L302 59V101L282 119Z"/><path d="M310 0H345V44H372V0H408V119H372V75H345V119H310Z"/></g>
+  <g id="bottom"><use href="#R"/><path d="M103 0H199V26H169V93H199V119H103V93H133V26H103Z"/><path fill-rule="evenodd" d="M208 0H260C289 0 302 21 302 59.5S289 119 260 119H208ZM244 28V91H260C271 91 276 81 276 59.5S271 28 260 28Z"/><path d="M310 0H408V29H345V45H397V73H345V90H408V119H310Z"/></g>
 </defs>
 <g transform="translate(102 65) rotate(-5) skewX(-17)">
   <path fill="#eb2529" d="M-86 1H503L466 29L-52 21L18 40L-49 46L5 55V133L-50 132L23 141L-29 162L46 162L22 233L-27 269L441 252L521 233L560 212L513 217L538 197L473 207L538 72L495 91L545 -13L88 -12Z"/>

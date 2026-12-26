@@ -5,27 +5,38 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0967be">
   <meta name="author" content="qvost">
-  <meta name="description" content="Race through Kathmandu with Rawat Pharmacy. Deliver to five clinics in 60 seconds, pack orders and glide over traffic in neutral. A fan game by qvost.">
-  <meta property="og:title" content="Rawat Rush">
+  <meta name="description" content="Ride both sides of a Kathmandu road, dodge traffic and Ka Gang, and deliver pharmacy orders. A Rawat Pharmacy fan game by qvost.">
+  <meta property="og:title" content="Rawat Ride">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="One borrowed bike. Five deliveries. Can you make it back in 60 seconds? A fan game by qvost.">
-  <title>Rawat Rush</title>
+  <meta property="og:url" content="https://rawat-ride.vercel.app/">
+  <meta property="og:image" content="https://rawat-ride.vercel.app/rawat-ride-home.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Rawat Ride, Rawat Pharmacy’s Kathmandu motorcycle game">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Rawat Ride">
+  <meta name="twitter:description" content="Dodge Kathmandu traffic and Ka Gang, deliver pharmacy orders, and ride with Rawat Pharmacy. A fan game by qvost.">
+  <meta name="twitter:image" content="https://rawat-ride.vercel.app/rawat-ride-home.jpg">
+  <meta name="twitter:image:alt" content="Rawat Ride, Rawat Pharmacy’s Kathmandu motorcycle game">
+  <meta property="og:description" content="Ride the Kathmandu valley, dodge traffic and Ka Gang, and deliver pharmacy orders. A fan game by qvost.">
+  <title>Rawat Ride</title>
   <link rel="icon" href="./badge.svg?inline">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body data-mode="loading">
   <canvas id="track" aria-label="Motorcycle delivery race through Kathmandu"></canvas>
-  <div id="loading" role="status"><img src="./logo.svg" alt="Rawat Rush"><span>Starting engine...</span></div>
+  <div id="loading" role="status"><img src="./logo.svg" alt="Rawat Ride"><span>Starting engine...</span></div>
   <div id="home" hidden>
     <div class="record"><svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#ffae00" d="M5 9h38v4q0 14-19 15Q5 27 5 13zm4 4q0 9 15 11 15-2 15-11zM21 26h6v11h-6zM14 36h20v5H14z" fill-rule="evenodd"/><path fill="#ffdc31" d="M11 5h26v9Q36 28 24 31 12 28 11 14z"/><path fill="#fff6b1" d="M14 8h5l1 15q-5-4-6-15"/><path fill="#ff9d00" d="m24 9 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z"/></svg><span>Best <b id="best">0</b></span></div>
     <div class="start">
-      <h1><img src="./logo.svg" alt="Rawat Rush"></h1>
+      <h1><img src="./logo.svg" alt="Rawat Ride"></h1>
       <div class="actions">
         <button class="primary" id="play"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3Q5 1 7 2L22 11Q24 12 22 13L7 22Q5 23 5 21Z" fill="currentColor"/></svg>Play</span></button>
         <div class="under"><button id="garage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21V8l10-6 10 6v13h-4V11H6v10H2zm6 0v-2h8v2zm0-6v-2h8v2z" fill="currentColor"/></svg>Garage</span></button><button id="trial"><span><i data-icon="schedule-clock"></i>60s test ride</span></button></div>
       </div>
     </div>
-    <button id="byline" aria-haspopup="dialog" aria-label="Made by qvost. About Rawat Rush"><img src="./src/qvost.jpg" alt="" width="29" height="29">Made by <b>qvost</b><i data-icon="indicators-info"></i></button>
+    <button id="byline" aria-haspopup="dialog" aria-label="Made by qvost. About Rawat Ride"><img src="./src/qvost.jpg" alt="" width="29" height="29">Made by <b>qvost</b><i data-icon="indicators-info"></i></button>
   </div>
   <div class="options" hidden>
     <button id="help" class="round" aria-label="How to play" title="How to play"><i data-icon="indicators-circle-question-mark"></i></button>
@@ -103,7 +114,7 @@
   </dialog>
   <dialog id="about" aria-labelledby="aboutTitle">
     <button class="round close" aria-label="Close credits"><i data-icon="indicators-cross"></i></button>
-    <h2 id="aboutTitle">About Rawat Rush</h2>
+    <h2 id="aboutTitle">About Rawat Ride</h2>
     <div class="author">
       <img src="./src/qvost.jpg" alt="" width="82" height="82">
       <div>Siddid Pandey<strong>@qvost</strong></div>
