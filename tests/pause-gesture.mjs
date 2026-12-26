@@ -20,11 +20,13 @@ for (const {transition, drag} of [
     browser('open', url)
     browser('set', 'viewport', '390', '844')
     browser('wait', '--fn', 'document.querySelector("#loading").hidden')
-    // Count calls before lane limits or jump cooldowns can hide a duplicate input.
+    // Count calls before road limits or jump cooldowns can hide a duplicate input.
     browser('eval', `(async () => {
-      const {Ride} = await import('/src/ride.ts')
+      // Vite can append a timestamp after a route edit. Hook the same class as the game.
+      const module = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === '/src/ride.ts')
+      const {Ride} = await import(module.name)
       window.rideInputs = []
-      for (const action of ['jump', 'turn']) {
+      for (const action of ['jump', 'steerTo']) {
         const original = Ride.prototype[action]
         Ride.prototype[action] = function (...args) {
           window.rideInputs.push([action, ...args])
@@ -70,6 +72,10 @@ for (const {transition, drag} of [
     browser('mouse', 'down')
     browser('mouse', 'move', '120', '422')
     browser('mouse', 'up')
-    assert.deepEqual(inputs(), [['jump'], ['turn', -1]])
+    const [tap,steer,...rest]=inputs()
+    assert.deepEqual(tap,['jump'])
+    assert.equal(steer[0],'steerTo')
+    assert.ok(steer[1]<-2.9)
+    assert.deepEqual(rest,[])
   })
 }

@@ -6,7 +6,11 @@ Made by [qvost](https://github.com/qvost). See [Siddid Pandey's portfolio](https
 
 The waveform button opens the [soundboard](checks/race.jpg). Choose Test ride, Reactions, Gang or Race and tap a recording to preview it. Tap again to stop, or try **Surprise me**. Choose **Set as horn** to play that line during a ride. Previews work while the game is muted. Closing the board restores your sound setting.
 
-**Play** starts an endless ride through a fictional Kathmandu. Your bike speeds up as you ride. Follow the blue pharmacy bags for a safe route through traffic. Each bag earns one coin. For five at once, jump a barrier with a gold bag above it.
+**Play** starts an endless ride through a fictional Kathmandu. The [2.3 km circuit](checks/valley.jpg) runs from Old town across the Bagmati, through the bazaar and past Temple square. The scenery repeats while the traffic and delivery route keep changing.
+
+Steer anywhere between the curbs. Overtake slower vehicles on the left side of the road and watch for oncoming traffic on the right. A close pass beside an oncoming vehicle earns two coins and 100 base points. Watch the [vehicle sizes](checks/valley-fleet.jpg) when you pick a gap. A scooter leaves more room than a bus.
+
+Your bike speeds up as you ride. Follow the blue pharmacy bags for a safe route through traffic. Each bag earns one coin. For five at once, jump a barrier with a gold bag above it.
 
 Ride through a green gate to deliver, recover a heart and build a multiplier up to 5x. Pack eight bags for your first full order, then alternate between 14 and 18. Full orders pay that many extra coins. A partial order still counts as a delivery. Missing a gate keeps your cargo but breaks the streak. Crashing also breaks it.
 
@@ -14,7 +18,7 @@ Ride through a green gate to deliver, recover a heart and build a multiplier up 
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Steer | A and D or left and right | Swipe sideways or tap the arrows |
+| Steer | Hold A/D or the left/right arrow keys. Release to stop turning. | Drag sideways on the road or tap or drag the yellow slider. |
 | Jump | Space, W or up | Tap or swipe up |
 | Backflip | Jump again early in the air | Double tap |
 | Boost | Shift, S or down | Swipe down or tap Boost |
@@ -22,13 +26,13 @@ Ride through a green gate to deliver, recover a heart and build a multiplier up 
 | Pause or resume | P or Escape | Tap pause or Resume |
 | Mute or unmute | M | Tap the speaker |
 
-Time a backflip over a taxi or barrier for triple the normal jump bonus. Steer around buses and vans. Twelve bags charge a boost. A close pass or a clean jump adds two units of charge. Boost attracts bags and launches traffic out of the way.
+Time a backflip over a taxi or barrier for triple the normal jump bonus. Steer around tall vehicles. Twelve bags charge a boost. A close pass or a clean jump adds two units of charge. Boost attracts bags and launches traffic out of the way.
 
 The road offers all four powers before a repeat.
 
 - **Neutral glide** gives you wings for 6.4 seconds. Steer into the gate as the bike dips.
 - **Maya shield** takes one hit and protects your streak.
-- **Bhanja magnet** pulls in bags from all lanes for seven seconds and doubles their coin payout.
+- **Bhanja magnet** pulls in bags from across the road for seven seconds and doubles their coin payout.
 - **Kakro rockets** give you a free boost and keep your saved charge.
 
 In the [garage](checks/garage-gt.jpg), drag to rotate the bike or tap Rotate. The magnifier brings the camera up to the rider. Preview any bike or paint before buying it. You keep your purchases and can equip them again for free.
@@ -68,7 +72,7 @@ Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and ca
 
 ## Checks
 
-See the [shayari playback checks](checks/shayari.md) and [delivery, garage and sound checks](checks/shift.md). The images, measurements and video below document earlier builds.
+See the [two-way traffic and steering checks](checks/valley.md), [shayari playback checks](checks/shayari.md) and [delivery, garage and sound checks](checks/shift.md). The images, measurements and video below document earlier builds.
 
 The game uses an original course, artwork, controls and scoring. The linked Rawat Run game informed the riding theme. The BLANK examples I inspected used page layouts that would have reduced space for steering. The game keeps controls over the full scene.
 

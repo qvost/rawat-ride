@@ -1,4 +1,7 @@
-export const laneWidth = 3.45
+import {fleet} from './fleet'
+import {startX, steeringLimit} from './road'
+import {start, nextAnchor, offset, type Anchor} from './route'
+
 export const maxCharge = 12
 export const boostSeconds = 3.8
 export const glideSeconds = 6.4
@@ -9,17 +12,14 @@ export const jumpSeconds = .86
 export const trialSeconds = 60
 export const trialDrops = 5
 export type Course = 'endless'|'trial'
-export const traffic = {
-  taxi: [1.23, 2.14, 1.54],
-  van: [1.37, 2.34, 2.38],
-  bus: [1.51, 3.68, 3.32],
-  barrier: [1.43, .64, .86],
-} as const
-export type Hazard = keyof typeof traffic
+export type Hazard = typeof fleet[number]['kind']|'barrier'
 export type ItemKind = Hazard | 'bag' | 'gold' | Power | 'clinic'
-export function isHazard(kind:ItemKind): kind is Hazard { return Object.hasOwn(traffic,kind) }
+export function isHazard(kind:ItemKind): kind is Hazard {
+  return kind==='taxi'||kind==='van'||kind==='bus'||kind==='barrier'
+}
 export function onRoute(kind:ItemKind) { return !isHazard(kind) && kind!=='gold' }
-export type Item = {kind: ItemKind, lane:number, z:number, velocity:number, passed:boolean, closest:number, warned?:boolean}
+export type Item = {kind:ItemKind, x:number, z:number, velocity:number, passed:boolean, closest:number, warned?:boolean, model?:number, yaw?:number}
+export const barrier = {width:2.45,length:.55,height:.87}
 export type EventName = Power|'bag'|'gold'|'packed'|'save'|'warning'|'delivery'|'miss'|'jump'|'hit'|'boost'|'ready'|'smash'|'near'|'clear'|'finish'|'flip'
 export const bikes = [
   {name:'Pharmacy 125', price:0, perk:'Earn coins for bags and full orders', clear:0, smash:0},
@@ -31,13 +31,11 @@ export const kits = [
   {name:'Maya pass', price:450, perk:'Start every endless ride with a shield', shield:true, charge:0},
   {name:'Full tank', price:650, perk:'Start every endless ride with boost ready', shield:false, charge:maxCharge},
 ] as const
-const lanes = [-1,0,1]
 export const clamp = (v:number, min:number, max:number) => Math.max(min,Math.min(v,max))
 const decay = (v:number,dt:number) => Math.max(0,v-dt)
 
 // Keep every test ride on the same route, independent of decoration and audio.
-function testRoute() {
-  let seed=2026
+function testRoute(seed=2026) {
   return () => (seed=(Math.imul(seed,1664525)+1013904223)>>>0) / 2**32
 }
 
@@ -45,9 +43,10 @@ export class Ride {
   time = 0
   meters = 0
   speed = 12
-  x = 0
+  x = startX
   y = 0
-  lane = 0
+  private targetX = startX
+  private axis = 0
   steer = 0
   jumpTime = 0
   flipDuration = 0
@@ -77,8 +76,11 @@ export class Ride {
   private offers:Power[] = []
   private previousPower?:Power
   private row = 0
-  private next = 57
-  private route = 0
+  private anchors:Anchor[] = [start]
+  private flows = [
+    {next:38,speed:7.2,spacing:28,models:[] as number[],random:testRoute(125)},
+    {next:41,speed:-12.4,spacing:37,models:[] as number[],random:testRoute(446)},
+  ]
   private random: () => number
   private emit: (name:EventName, item?:Item) => void
 
@@ -94,21 +96,23 @@ export class Ride {
 
   constructor(emit: Ride['emit'] = () => {}, random?:()=>number, readonly course:Course='endless', run=0, readonly bike:typeof bikes[number]=bikes[0], kit:typeof kits[number]=kits[0]) {
     this.random = random ?? (course==='trial'?testRoute():Math.random)
+    for(const stream of this.flows) {
+      if(course!=='trial')stream.random=this.random
+    }
     this.emit = emit
     if(course==='endless') {
       this.shield=kit.shield
       this.charge=kit.charge
     }
     this.offers=powers.map((_,i)=>powers[(i+run)%powers.length]).reverse()
-    this.bagsAt(0,15,5)
+    for(let i=0;i<5;i++) this.spawn('bag',startX,12+i*4)
     this.populate()
   }
 
-  private spawn(kind:ItemKind, lane:number, at:number, velocity = 0) {
-    this.items.push({kind,lane,z:this.meters-at,velocity,passed:false,closest:Infinity})
-  }
-  private bagsAt(lane:number, start:number, count:number) {
-    for(let i=0;i<count;i++) this.spawn('bag', lane, start+i*3.25)
+  private spawn(kind:ItemKind, x:number, at:number, velocity=0, model?:number) {
+    const obj:Item={kind,x,z:this.meters-at,velocity,model,passed:false,closest:Infinity}
+    this.items.push(obj)
+    return obj
   }
 
   // Keep the trial layout deterministic. Shuffle endless powers separately from traffic.
@@ -126,43 +130,68 @@ export class Ride {
     return this.previousPower
   }
 
-  // Blue bags mark a safe lane. Gold ones reward jumping a barrier.
+  private nextModel(flow:Ride['flows'][number]) {
+    if(!flow.models.length) {
+      flow.models=fleet.map((_,i)=>i)
+      for(let i=flow.models.length-1;i>0;i--) {
+        const j=Math.floor(flow.random()*(i+1))
+        ;[flow.models[i],flow.models[j]]=[flow.models[j],flow.models[i]]
+      }
+    }
+    return flow.models.pop()!
+  }
+
+  private placeVehicle(item:Item) {
+    const at=this.meters-item.z
+    let index=1
+    while(index<this.anchors.length-1 && at>this.anchors[index].at)index++
+    const a=this.anchors[index-1], b=this.anchors[index]
+    const line=item.velocity>0?'left':'right'
+    item.x=offset(a,b,at,line)
+    item.yaw=-Math.atan(offset(a,b,at+.5,line)-offset(a,b,at-.5,line))
+  }
+
   private populate() {
-    while (this.next < this.meters+142) {
-      const row = this.row++
-      const pick = <T>(choices:T[]) => choices[Math.floor(this.random()*choices.length)]
-      const prev = this.route
-      this.route = row === 0 ? -1 : row===1 ? 0 : pick(lanes.filter(i=>Math.abs(i-prev)<2 && (i!==prev || this.random()<.22)))
-      const lane = this.route
-      const spacing = Math.max(33,45-this.meters/280)
-      const pos = this.next
-      if(row%6 === 2) {
-        this.spawn('clinic',lane,pos)
-        this.bagsAt(lane,pos-14,4)
-        this.next+=spacing
-        continue
+    while(this.anchors.at(-1)!.at<this.meters+175) {
+      const prev=this.anchors.at(-1)!, row=this.row++
+      const next=nextAnchor(row,this.random)
+      this.anchors.push(next)
+      const stop=row%6===2, pickup=row%3===1
+      for(let n=1;n<=6;n++) {
+        if(n===6 && (pickup || stop))break
+        const at=prev.at+(next.at-prev.at)*n/6
+        this.spawn('bag',offset(prev,next,at,'path'),at)
       }
-      const other = lanes.filter(i=>i!==lane)
-      const occupied = row < 2 || this.random() < .78 ? (prev===lane ? pick(other) : prev) : pick(other)
-      const second = other.find(i=>i!==occupied)!
-      const slow = row>2 && this.random()<.5
-      const obstacle: Hazard = row===0?'barrier':row===1?'taxi':pick(['bus','taxi','van','barrier'] as const)
-      const velocity = slow && obstacle!=='barrier'?2.5:0
-      this.spawn(obstacle,occupied,pos,velocity)
-      if(row === 0) this.spawn('taxi',second,pos)
-      if(row>1 && this.random()<Math.min(.78,.31+this.meters/2800)) {
-        this.spawn(pick(velocity?['taxi','van']:['barrier','taxi','bus']),second,pos,velocity)
+      if(stop)this.spawn('clinic',next.path,next.at)
+      if(pickup)this.spawn(this.nextPower(row),next.path,next.at)
+      if(next.barrier!==undefined){
+        this.spawn('barrier',next.barrier,next.at)
+        this.spawn('gold',next.barrier,next.at)
       }
-      if(obstacle==='barrier')this.spawn('gold',occupied,pos)
-      if(row%3===1) {
-        this.bagsAt(lane,pos-11,3)
-        this.spawn(this.nextPower(row),lane,pos)
-      } else this.bagsAt(lane,pos-7,3)
-      this.next += spacing + (velocity ? 14 : 0)
+    }
+    while(this.anchors[1].at<this.meters-15)this.anchors.shift()
+    // Advance each stream in its own frame of reference. A boost changes
+    // closing speeds without stacking cars or moving the next spawn closer.
+    for(const flow of this.flows) {
+      while(flow.next+flow.speed*this.time<this.meters+146) {
+        const at=flow.next+flow.speed*this.time, model=this.nextModel(flow)
+        const car=this.spawn(fleet[model].kind,0,at,flow.speed,model)
+        this.placeVehicle(car)
+        flow.next+=flow.spacing+flow.random()*18-Math.min(8,Math.max(0,flow.next)/300)
+      }
     }
   }
 
-  turn(step:number) { if(!this.finished)this.lane=clamp(this.lane+step,-1,1) }
+  steerTo(x:number) {
+    if(this.finished)return this.x
+    this.axis=0
+    this.targetX=clamp(x,-steeringLimit,steeringLimit)
+    return this.targetX
+  }
+  hold(direction:number) {
+    this.axis=clamp(direction,-1,1)
+    this.targetX=this.x
+  }
   jump() {
     if(this.finished || this.glide) return
     if(this.jumpTime>0) {
@@ -218,7 +247,7 @@ export class Ride {
     // Fixed upper bound keeps collisions reliable even on slower phones.
     while(delta>0 && !this.finished) {
       const dt = Math.min(delta,1/90,this.course==='trial'?this.remaining:Infinity)
-      this.step(dt)
+      if(dt>0)this.step(dt)
       if(!this.finished && this.course==='trial' && this.remaining<1e-8)this.finish()
       delta-=dt
     }
@@ -240,9 +269,12 @@ export class Ride {
     this.speed+=(targetSpeed-this.speed)*(1-Math.exp(-(this.speed<12?1.15:3.1)*dt))
     const move=this.speed*dt
     this.meters+=move
-    const diff=this.lane*laneWidth-this.x
-    this.steer+=(clamp(diff*.86,-1,1)-this.steer)*(1-Math.exp(-17*dt))
-    this.x+=clamp(diff*(1-Math.exp(-12*dt)),-dt*18,dt*18)
+    const before=this.x
+    if(this.axis) {
+      this.x=clamp(this.x+this.axis*dt*11,-steeringLimit,steeringLimit)
+      this.targetX=this.x
+    } else this.x+=clamp(this.targetX-this.x,-dt*16,dt*16)
+    this.steer+=(clamp((this.x-before)/(dt*11),-1,1)-this.steer)*(1-Math.exp(-15*dt))
     this.jumpTime=decay(this.jumpTime,dt)
     const u=this.jumpTime/jumpSeconds
     // Land through the gate and lift back out. The wings protect the descent, too.
@@ -260,18 +292,20 @@ export class Ride {
     }
     for(const obj of this.items) {
       obj.z+=move-obj.velocity*dt
+      if(obj.velocity!==0)this.placeVehicle(obj)
       if(obj.passed) continue
-      if(obj.kind==='taxi' && !obj.warned && obj.z < -8 && obj.z >= -1.5*(this.speed-obj.velocity)
-          && obj.lane===this.lane && !this.boost && !this.glide) {
+      if((obj.model===0 || obj.model===1) && !obj.warned && obj.z < -8 && obj.z >= -1.5*(this.speed-obj.velocity)
+          && Math.abs(obj.x-this.x)<1.65 && !this.boost && !this.glide) {
         obj.warned=true
         this.emit('warning',obj)
       }
-      if(obj.z < -4.5) continue
-      const gap=Math.abs(obj.lane*laneWidth-this.x)
+      if(obj.z < -5.5) continue
+      // Use the part abreast of the bike, including a long coach's angled tail.
+      const gap=Math.abs(obj.x-this.x-obj.z*Math.tan(obj.yaw??0))
       const kind=obj.kind
       if(!isHazard(kind)) {
         const parcel=kind==='bag'||kind==='gold'
-        const reach=kind==='clinic'?1.63:parcel && this.magnet?8:1.42
+        const reach=parcel && this.magnet?2*steeringLimit:1.18
         if(Math.abs(obj.z)<1.35 && gap<reach) {
           if(kind==='gold' && this.y<=.8 && !this.magnet && !this.glide)continue
           obj.passed=true
@@ -298,7 +332,8 @@ export class Ride {
         }
         continue
       }
-      const [width,length,height]=traffic[kind]
+      const shape=obj.model===undefined?barrier:fleet[obj.model]
+      const width=shape.width/2+.33, length=shape.length/2+.42, height=shape.height
       if(Math.abs(obj.z)<length) {
         obj.closest=Math.min(obj.closest,gap-width)
         if(gap<width && this.y < height-.04) {
@@ -329,7 +364,9 @@ export class Ride {
         obj.passed=true
         if(obj.closest<.61 && this.safety<=0 && this.boost<=0) {
           if(obj.closest<0 && !this.glide)this.coins+=this.bike.clear
-          this.bonus+=(this.flipDuration && obj.closest<0 ? 150 : 50)*this.multiplier
+          const oncoming=obj.velocity<0 && obj.closest>=0
+          if(oncoming)this.coins+=2
+          this.bonus+=(this.flipDuration && obj.closest<0 ? 150 : oncoming?100:50)*this.multiplier
           this.emit(obj.closest<0?'clear':'near',obj)
           this.power(2)
         }

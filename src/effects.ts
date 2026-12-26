@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp, laneWidth, type EventName, type Item, type Ride} from './ride'
+import {clamp, type EventName, type Item, type Ride} from './ride'
 import {createRockets, nozzle} from './rockets'
 
 const gold = new T.Color(0xffbd05), sunshine = new T.Color(0xffeb3d)
@@ -83,7 +83,7 @@ export function createEffects() {
     }
   }
   function event(name:EventName, r:Ride, item?:Item) {
-    const x=item ? item.lane*laneWidth : r.x
+    const x=item?.x ?? r.x
     switch(name) {
       case 'bag':
       case 'gold':
@@ -150,7 +150,7 @@ export function createEffects() {
     }
   }
 
-  // Store the actual exhaust positions in track space so a lane switch bends the ribbons.
+  // Store the actual exhaust positions in track space so steering bends the ribbons.
   const trails=[-1,1].map(side=>({side,tip:new T.Vector3(),points:Array.from({length:history},()=>new T.Vector3())}))
   const distances = new Float64Array(history)
   let lastTime=-1, cursor=0, samples=0, previousPower=false

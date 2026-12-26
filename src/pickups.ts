@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {Parts} from './rider-geometry'
+import {fleet} from './fleet'
+import {roadX,roadYaw} from './road'
 import {createTraffic} from './traffic'
 import {parcel, powerModels} from './gear'
-import {isHazard, laneWidth, type Item, type Ride} from './ride'
+import {isHazard, type Item, type Ride} from './ride'
 
 const solid = new T.MeshLambertMaterial({vertexColors:true,emissive:0x211401})
 function cucumber(){
@@ -40,10 +42,11 @@ export function shadowMap() {
   return new T.CanvasTexture(canvas)
 }
 export function objects(shade:T.Texture) {
-  const base={...createTraffic(),...powerModels(),gold:parcel(true),kakra:cucumber(),clinic:gate()}
+  const traffic=createTraffic()
+  const base={barrier:traffic.barrier,...powerModels(),gold:parcel(true),kakra:cucumber(),clinic:gate()}
   const root=new T.Group()
   const shadows=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,opacity:.79}))
-  // Up to five bags per row, with rows at least 33 m apart in a 130 m window.
+  // Six bags every 42 m plus the shorter opening row in a 130 m window.
   const bag=parcel()
   const bags=new T.InstancedMesh(bag.geometry,bag.material,32)
   const spots=new T.InstancedMesh(shadows.geometry,shadows.material,32)
@@ -57,33 +60,67 @@ export function objects(shade:T.Texture) {
   const used=new Map<Item,T.Group>()
   const launched=new Map<Item,{time:number,direction:number}>()
   function launch(item:Item,r:Ride) {
-    launched.set(item,{time:r.time,direction:item.lane || (r.steer>0 ? -1 : 1)})
+    launched.set(item,{time:r.time,direction:Math.sign(item.x) || (r.steer>0 ? -1 : 1)})
   }
-  const cache=new Map<string,T.Group[]>()
-  const sizes={bus:[3.8,8.8],taxi:[3.1,5.2],van:[3.3,5.6],barrier:[3.55,.89],gold:[1.1,.8],maya:[1.7,1],express:[1.7,1],neutral:[1.7,1],kakra:[1.7,1],clinic:[3.7,1.7]}
-  function make(kind:keyof typeof base) {
-    const wrap=new T.Group(),mesh=base[kind].clone(),shadow=shadows.clone()
-    const [w,l]=sizes[kind]
+  const cache=new Map<string|number,T.Group[]>()
+  const sizes={barrier:[3.55,.89],gold:[1.1,.8],maya:[1.7,1],express:[1.7,1],neutral:[1.7,1],kakra:[1.7,1],clinic:[3.7,1.7]}
+  function make(item:Item) {
+    const wrap=new T.Group(),shadow=shadows.clone()
+    const {kind,model}=item
+    if(kind==='bag')throw new Error('Bags are instanced')
+    const vehicle=kind==='taxi'||kind==='van'||kind==='bus'
+    const mesh=vehicle?traffic.vehicle(model!).clone():base[kind].clone()
+    const [w,l]=vehicle?[fleet[model!].width*1.55,fleet[model!].length*1.25]:sizes[kind]
     shadow.position.y=.018;shadow.scale.set(w,1,l)
     mesh.castShadow=true;mesh.receiveShadow=true
     wrap.add(mesh,shadow)
     return wrap
   }
-  function update(r:Ride,bend:number,still:boolean) {
+  // A tall vehicle can get between the camera and the bike on the outside
+  // of an overtake. Fade only the vehicle crossing that line of sight.
+  const faded=new WeakMap<T.Mesh,T.Material>()
+  function sightline(mesh:T.Mesh,model:number,item:Item,r:Ride,camera:T.Vector3) {
+    const spec=fleet[model]
+    const lo=Math.max(0,item.z-spec.length/2)
+    const hi=Math.min(item.z+spec.length/2,camera.z*(spec.height-r.y)/(camera.y-r.y))
+    const slope=Math.tan(item.yaw??0)
+    const dx=(camera.x-r.x)/camera.z-slope
+    const gap=r.x-item.x+item.z*slope
+    const a=gap+lo*dx, b=gap+hi*dx
+    const clearance=(a*b<0?0:Math.min(Math.abs(a),Math.abs(b)))-spec.width/2
+    const fade=T.MathUtils.smoothstep(item.z+spec.length/2,0,1.5)*T.MathUtils.smoothstep(hi-lo,0,1.4)*(1-T.MathUtils.smoothstep(clearance,0,.68))
+    if(fade===0) {
+      mesh.material=traffic.vehicle(model).material
+      return
+    }
+    let mat=faded.get(mesh)
+    if(!mat) {
+      if(Array.isArray(mesh.material))return
+      mat=mesh.material.clone()
+      mat.transparent=true
+      mat.depthWrite=false
+      faded.set(mesh,mat)
+    }
+    mat.opacity=1-fade*(item.passed?1:.92)
+    mesh.material=mat
+  }
+  function update(r:Ride,still:boolean,camera:T.Vector3) {
     const time=still ? 0 : r.time
     for(const [item,obj] of used) {
       if(item.z>(item.kind==='clinic'?2.15:11) || (item.passed && item.kind!=='clinic' && !launched.has(item) && (!isHazard(item.kind)||item.closest<0)) || !r.items.includes(item)) {
         used.delete(item);root.remove(obj)
         launched.delete(item)
         obj.rotation.set(0,0,0)
+        const mesh=obj.children[0]
+        if(item.model!==undefined && mesh instanceof T.Mesh)mesh.material=traffic.vehicle(item.model).material
         obj.children[1].visible=true
-        cache.get(item.kind)!.push(obj)
+        cache.get(item.model??item.kind)!.push(obj)
       }
     }
     let count=0
     for(const i of r.items){
       if(i.z < -119 || i.z>11 || (i.passed && !used.has(i)))continue
-      const s=Math.max(0,-i.z-5),x=i.lane*laneWidth+bend*s*s,yaw=-bend*s*2
+      const x=i.x+roadX(i.z,r.meters),yaw=roadYaw(i.z,r.meters)
       const offset=still?0:Math.sin(4*time-.19*i.z)
       const pull=r.magnet?T.MathUtils.smoothstep(i.z,-14,-1.35):0
       const catchX=x+(r.x-x)*pull
@@ -99,20 +136,22 @@ export function objects(shade:T.Texture) {
       }
       let v=used.get(i)
       if(!v){
-        if(!cache.has(i.kind))cache.set(i.kind,[])
-        v=cache.get(i.kind)!.pop()??make(i.kind)
+        const key=i.model??i.kind
+        if(!cache.has(key))cache.set(key,[])
+        v=cache.get(key)!.pop()??make(i)
         used.set(i,v);root.add(v)
       }
       v.position.set(x,0,i.z)
-      v.rotation.y=yaw
+      v.rotation.y=yaw+(i.yaw??0)+(i.velocity<0?Math.PI:0)
       const flight=launched.get(i)
       if(flight) {
         const t=r.time-flight.time
-        v.position.set(i.lane*laneWidth+flight.direction*t*29,16*t-12*t*t,-3-9*t)
+        v.position.set(i.x+flight.direction*t*29,16*t-12*t*t,-3-9*t)
         v.rotation.set(-4*t,-flight.direction*6*t,-flight.direction*5*t)
         v.children[1].visible=false
       }
       const m=v.children[0]
+      if(i.model!==undefined && i.z>-5 && !flight && m instanceof T.Mesh)sightline(m,i.model,i,r,camera)
       // The arch crosses the sightline between the rider and the chase camera.
       if(i.kind==='clinic') {
         base.clinic.material.opacity=1-T.MathUtils.smoothstep(i.z,.06,2.15)
@@ -130,5 +169,5 @@ export function objects(shade:T.Texture) {
     bags.count=spots.count=count
     bags.instanceMatrix.needsUpdate=spots.instanceMatrix.needsUpdate=true
   }
-  return {root,update,launch}
+  return {root,update,launch,reset:()=>launched.clear()}
 }

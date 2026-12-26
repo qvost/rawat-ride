@@ -10,7 +10,9 @@ export const shelfTile = (index: number): Tile => windowTile(index + 4)
 export const signTile = (index: number): Tile => [(index % 4) * 512, Math.floor(index / 4) * 128, 512, 128]
 export const brick: Tile = [0, 1280, 1024, 768]
 export const grille: Tile = [1024, 1280, 512, 512]
-export const blind: Tile = [1024, 1792, 512, 256]
+export const blind: Tile = [1024, 1792, 384, 128]
+export const clock: Tile = [1408, 1792, 128, 128]
+export const eyes: Tile = [1024, 1920, 512, 128]
 export const plaster: Tile = [1536, 1280, 512, 384]
 export const tileFloor: Tile = [1536, 1664, 256, 256]
 export const paving: Tile = [1792, 1664, 256, 256]
@@ -196,10 +198,47 @@ export function cityTexture() {
     rect('#864334', -360, n, 720, 9)
   }
   c.restore()
-  for (let n = 0; n < 256; n += 16) {
-    rect('#cbc9cb', 1024, 1792 + n, 512, 4)
-    rect('#e8ebeb', 1024, 1796 + n, 512, 10)
+  for (let n = 0; n < blind[3]; n += 8) {
+    rect('#cbc9cb', 1024, 1792 + n, blind[2], 4)
+    rect('#e8ebeb', 1024, 1796 + n, blind[2], 4)
   }
+  c.save()
+  rect('#a24e30',...clock)
+  c.translate(clock[0]+64,clock[1]+64)
+  c.fillStyle='#ffe9b3';c.strokeStyle='#40283a';c.lineWidth=5
+  c.beginPath();c.arc(0,0,55,0,Math.PI*2);c.fill();c.stroke()
+  for(let j=0;j<12;j++) {
+    rect('#40283a',-2,39,4,10)
+    c.rotate(Math.PI/6)
+  }
+  c.beginPath();c.moveTo(-21,-15);c.lineTo(0,0);c.lineTo(29,-17);c.stroke()
+  c.restore()
+  // A separate face for each side of the square above the stupa dome.
+  wash(eyes,'#e99a31','#ffdf79','#ffc642')
+  c.save()
+  c.translate(1280,1920)
+  for (const side of [-1,1]) {
+    c.save()
+    c.scale(side,1)
+    c.fillStyle='#272037'
+    c.beginPath();c.moveTo(28,52)
+    c.bezierCurveTo(62,4,137,3,233,29)
+    c.bezierCurveTo(151,22,99,20,28,52);c.fill()
+    c.beginPath();c.moveTo(23,72)
+    c.bezierCurveTo(108,25,155,77,223,44)
+    c.bezierCurveTo(161,109,78,78,23,72);c.fill()
+    c.fillStyle='#fffbe3'
+    c.beginPath();c.moveTo(40,72)
+    c.bezierCurveTo(97,49,149,76,196,60)
+    c.bezierCurveTo(159,92,93,79,40,72);c.fill()
+    c.fillStyle='#272037'
+    c.beginPath();c.ellipse(115,69,18,13,0,0,Math.PI*2);c.fill()
+    c.restore()
+  }
+  c.fillStyle='#ce3422';c.beginPath();c.arc(0,31,11,0,Math.PI*2);c.fill()
+  c.lineWidth=7;c.strokeStyle='#164572';c.beginPath();c.moveTo(1,118)
+  c.bezierCurveTo(-29,96,-30,83,0,79);c.bezierCurveTo(26,75,17,97,-3,90);c.stroke()
+  c.restore()
   // Alpha stores baked lamp strength. The city is a single opaque mesh.
   c.globalCompositeOperation='destination-out'
   rect('#0004',0,0,2048,1024)

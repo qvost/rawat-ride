@@ -1,10 +1,13 @@
 import * as THREE from 'three'
+import { plots, type Plot } from './city-districts'
+import { buildLandmark } from './city-landmarks'
 import { blind, brick, canopy, cityTexture, grille, paving, plaster, shelfTile, shops, signTile, tileFloor, tube, white, windowTile, type Tile } from './city-art'
 
 const ochre = 0xe99541, cream = 0xffe6b5, timber = 0x623239, bronze = 0xffb833
 const ink = 0x33304a, steel = 0x395066, red = 0xdb4330, clay = 0xd36945
 const walls = [0xffcc71, 0xd37253, 0x6ac3be, 0xef9077, 0xffe3ab, 0xc5674b, 0xf7ac4f, 0xa1c9eb]
 const foliage = [0x30784c, 0x5b963e, 0x91b83f, 0xb7cd51]
+const openSquares = new Set<Plot>(['wheels', 'court', 'stupa', 'grove', 'market', 'pagoda', 'palace', 'clock', 'tower'])
 const cube = new THREE.BoxGeometry()
 const leaf = new THREE.DodecahedronGeometry(1, 0)
 const fruit = new THREE.IcosahedronGeometry(1, 0)
@@ -20,6 +23,8 @@ const round = new THREE.CylinderGeometry(1, 1, 1, 10)
 const rounded = new THREE.SphereGeometry(1, 7, 4)
 const jar = new THREE.CylinderGeometry(1, 1, 1, 6)
 const taper = new THREE.CylinderGeometry(.45, 1, 1, 8)
+const dome = new THREE.SphereGeometry(1, 24, 8, 0, Math.PI*2, 0, Math.PI/2)
+const drum = new THREE.CylinderGeometry(1,1,1,24)
 const up = new THREE.Vector3(0, 1, 0)
 const color = new THREE.Color()
 const transform = new THREE.Matrix4()
@@ -30,9 +35,9 @@ const rot = new THREE.Quaternion()
 type XYZ = [number, number, number]
 
 // Each 24 m frontage has one vertex buffer. Local +Z faces the lane, local X follows the shops.
-function frontage(index: number, side: number) {
+function frontage(plot: Plot) {
   const xyz: number[] = [], rgb: number[] = [], uv: number[] = [], indices: number[] = [], norm: number[] = []
-  let state = 596 + index * 77 + side * 109
+  let state = 596 + (typeof plot === 'number' ? plot*77 : plot.charCodeAt(0)*109 + plot.length)
   function rand() {
     state = (state * 1664525 + 1013904223) >>> 0
     return state / 4294967296
@@ -66,6 +71,13 @@ function frontage(index: number, side: number) {
     size.set(w, h, d)
     rot.set(Math.sin(tilt / 2), 0, 0, Math.cos(tilt / 2))
     shape(cube, tint)
+  }
+  function volume(style: 'drum'|'cap'|'taper'|'ball', x: number, y: number, z: number, radius: number, height: number, tint: number) {
+    point.set(x,y,z)
+    size.set(radius,height,radius)
+    rot.identity()
+    const cylinder = radius < .5 ? round : drum
+    shape(style==='cap'?dome:style==='drum'?cylinder:style==='taper'?taper:rounded,tint)
   }
   function beam(a: XYZ, b: XYZ, width: number, tint: number, style: THREE.BufferGeometry = cube) {
     const delta = new THREE.Vector3(...b).sub(point.set(...a))
@@ -157,7 +169,7 @@ function frontage(index: number, side: number) {
   }
 
   function temple(x: number) {
-    const z = -4.35
+    const z = -5.99
     for (let i = 0; i < 5; i++) {
       const w = 10.9 - i * .48
       box(x,.3+i*.29,z,w,.28,w,0xb05e48)
@@ -207,7 +219,7 @@ function frontage(index: number, side: number) {
     const facade = walls[palette % walls.length]
     const old = facade === walls[1] || facade === walls[5]
     const trim = old ? timber : cream
-    const accent = shops[id][2], z = -.45 * rand(), h = 4 + floors * 2.78
+    const accent = shops[id][2], z = -1 - .45 * rand(), h = 4 + floors * 2.78
     const left = x - w / 2, right = x + w / 2
     const back = z-2.28, floor = .445
     const goods = [0,1,1,2,3,1,2,1,2,2,1,2,1,1,1,3][id]
@@ -217,6 +229,25 @@ function frontage(index: number, side: number) {
     // bay runs deeper than the stock on either side of the entrance.
     box(x,(h+2.79)/2,z-4.75,w,h-2.79,9.5,facade)
     panel(x,(h+3.91)/2,z+.006,w,h-3.91,old ? brick : plaster,facade)
+    // A low neighbouring market or plaza exposes the end walls of this row.
+    for(const s of [-1,1]) {
+      if(Math.abs(x+s*w/2)<9)continue
+      const end=x+s*(w/2+.015)
+      const endFace=(d:number,y:number,width:number,height:number,tile:Tile,tint=0xffffff,out=0)=>{
+        const a=d+s*width/2,b=d-s*width/2,u=end+s*out
+        face([u,y,a],[u,y,b],[u,y+height,b],[u,y+height,a],tint,tile)
+      }
+      endFace(z-4.75,2.79,9.5,h-2.79,old?brick:plaster,facade)
+      endFace(z-3.1,3.02,5.36,.94,signTile(id),0xffffff,.017)
+      for(let j=0;j<floors;j++) {
+        const y=4.57+j*2.78
+        for(const d of [z-2.49,z-6.77]) {
+          endFace(d,y,2.09,1.61,old?grille:windowTile((id+j)%4),0xffffff,.021)
+          box(end,y-.05,d,.11,.11,2.34,trim)
+        }
+      }
+      box(end,1.5,z-4.72,.08,2.72,9.24,facade)
+    }
     box(x,1.45,back-4.02,w,2.88,6.4,0x21202e)
     box(x,.29,z-1.4,w+.06,.30,3.58,0x986f5a)
     box(x,.23,z+.51,w-.11,.15,.32,0xc99875)
@@ -383,24 +414,23 @@ function frontage(index: number, side: number) {
     }
   }
 
-  const plot = index + (side === 1 ? 0 : 8)
   const kinds = [1,3,2,1,4,3,1,2,3,1,4,2,1,3,2,2]
-  if (plot === 0 || plot === 12) {
-    temple(-6*side)
+  if (plot === 'pagoda') {
+    temple(-6)
     box(0,1.97,-9.98,24,3.9,.9,0xbe6341)
     box(0,3.95,-9.98,24,.25,1.5,timber)
     box(0,4.16,-9.98,24,.23,1.65,clay)
-    for (const pos of [1,9.6]) tree(pos*side,-7.75,9.2)
-    shop(6*side,6.89,0,2,2)
-    tree(.54*side,.51,5.45)
-    tree(10.63*side,-.41,7.4)
-  } else if (plot === 5 || plot === 10) {
+    for (const pos of [1,9.6]) tree(pos,-7.75,9.2)
+    shop(6,6.89,0,2,2)
+    tree(.54,-.31,5.45)
+    tree(10.63,-.41,7.4)
+  } else if (plot === 'grove') {
     box(0,.83,-3.14,23.98,1.34,5.8,0xb24c32)
     box(0,1.58,-.48,24,.23,.94,0xe8bc82)
     box(0,1.76,-.48,24,.21,1.14,timber)
     for (let j=0;j<7;j++) tree(j*3.41-10, -2.4-rand()*1.2, 6+rand()*4)
-    for (let j=0;j<14;j++) bush(j*1.64-10.6,.71,.55,.75,foliage[j%3])
-  } else {
+    for (let j=0;j<14;j++) bush(j*1.64-10.6,.71,-.23,.75,foliage[j%3])
+  } else if(typeof plot==='number') {
     const n = plot % 3 === 0 ? 2 : 3
     const span = 24/n
     for (let j = 0; j < n; j++) {
@@ -409,15 +439,29 @@ function frontage(index: number, side: number) {
       const floors = kinds[(plot*5 + j*3) % kinds.length]
       shop(center,span-.17,id,(plot*5+j*3)%8,floors)
     }
-    tree(-4*side, .67, 4.8 + rand()*.74)
-    if (plot%2) tree(10*side,.72,4.67)
+    tree(-4, -.31, 4.8 + rand()*.74)
+    if (plot%2) tree(10,-.3,4.67)
+  } else buildLandmark(plot, {box,beam,volume,face,panel,tree,bush,shop,shopkeeper,plant,rand})
+  // Low courtyards reveal the next row of houses behind the street.
+  if(openSquares.has(plot)) {
+    box(0,-.38,-12,24,.92,24,0xaa7b5c)
+    for(let i=0;i<3;i++) {
+      const x=(i-1)*8, z=-21-rand()*3, h=4.6+rand()*6.5
+      box(x,h*.5,z-3,7.95,h,6,walls[Math.floor(rand()*walls.length)])
+      box(x,h,z-3,8.03,.22,6.14,cream)
+      if(i===1)beam([x+1,h,z-2],[x+1,h+1.56,z-2],.65,steel,round)
+      for(let j=0;j<3;j++)for(let y=h-1.45;y>1;y-=2.45) {
+        panel(x+2.24*(j-1),y,z+.016,1.3,1.39,windowTile((i+j)%4))
+      }
+    }
   }
-  pole(4 * side)
+  pole(0)
   for (let i=0;i<10;i++) {
     const a=i*2.4-12, b=a+2.4
     face([a,.161,2.39],[b,.161,2.39],[b,.161,-.16],[a,.161,-.16],0xd1b396,paving,1)
   }
   const geom = new THREE.BufferGeometry()
+  geom.name = String(plot)
   geom.setIndex(indices)
   geom.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3))
   geom.setAttribute('normal', new THREE.Float32BufferAttribute(norm,3))
@@ -430,20 +474,38 @@ function frontage(index: number, side: number) {
 export function createCity() {
   const root = new THREE.Group()
   const material = new THREE.MeshLambertMaterial({ map: cityTexture(), vertexColors: true })
-  const blocks = Array.from({length: 8}, (_, i) => {
-    const block = new THREE.Group()
-    for (const side of [-1,1]) {
-      const mesh = new THREE.Mesh(frontage(i, side), material)
-      mesh.rotation.y = -side * Math.PI / 2
-      mesh.position.x = side * 8
-      block.add(mesh)
+  // Each block reuses the same two meshes. Change their shared buffers only
+  // when the block wraps behind the camera into the fog ahead of the rider.
+  const buffers = new Map<Plot,THREE.BufferGeometry>()
+  function geometry(plot: Plot) {
+    let shared = buffers.get(plot)
+    if (!shared) {
+      shared=frontage(plot)
+      buffers.set(plot,shared)
     }
-    root.add(block)
-    return block
+    return shared
+  }
+  const blocks = Array.from({length: 8}, (_, i) => {
+    const sides = [-1,1].map((side,j)=>{
+      const mesh = new THREE.Mesh(geometry(plots[i][j]), material)
+      mesh.rotation.y = -side * Math.PI / 2
+      mesh.position.x = side * 8.8
+      root.add(mesh)
+      return mesh
+    })
+    return { sides, index:i }
   })
   function update(distance: number) {
-    for (let i = 0; i < blocks.length; i++) {
-      blocks[i].position.z = THREE.MathUtils.euclideanModulo(distance - i*24 + 151, 192) - 163
+    const first = Math.floor((distance-18)/24)
+    for (let cell=first; cell<first+blocks.length; cell++) {
+      const block=blocks[THREE.MathUtils.euclideanModulo(cell,blocks.length)]
+      if(block.index!==cell){
+        const pair=plots[THREE.MathUtils.euclideanModulo(cell,plots.length)]
+        block.sides[0].geometry=geometry(pair[0])
+        block.sides[1].geometry=geometry(pair[1])
+        block.index=cell
+      }
+      block.sides[0].position.z=block.sides[1].position.z=distance-cell*24-12
     }
   }
   update(0)

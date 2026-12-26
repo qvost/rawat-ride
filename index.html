@@ -54,10 +54,7 @@
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 1H22L14 10H21L5 24L9 14H2Z"/></svg><b id="powerText">Boost</b></span>
       <i class="meter"><i id="fill"></i></i>
     </button>
-    <div class="steering">
-      <button class="round" id="left" aria-label="Move left"><i data-icon="arrows-arrow-left"></i></button>
-      <button class="round" id="right" aria-label="Move right"><i data-icon="arrows-arrow-right"></i></button>
-    </div>
+    <input type="range" id="steering" aria-label="Steer" step="0.01">
     <button class="round" id="jump" aria-label="Jump"><i data-icon="arrows-arrow-up"></i></button>
     <button class="round" id="horn" aria-keyshortcuts="H" aria-label="Horn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"><path d="M7 10c6 0 9-3 11-6v16c-2-3-5-6-11-6zm0 0a4 4 0 1 0 0 4m14-2h1m-1-4 1-1m-1 9 1 1"/></svg><b>H</b></button>
     <div id="speed"><b id="km">0</b> km/h</div>
@@ -87,13 +84,13 @@
     <button class="round close" aria-label="Close instructions"><i data-icon="indicators-cross"></i></button>
     <h2 id="howTitle">How to play</h2>
     <div class="guide">
-      <div><span><i data-icon="arrows-arrow-left"></i><i data-icon="arrows-arrow-right"></i></span><p>Switch lanes with A and D, the arrow keys or a swipe.</p></div>
+      <div><span><i data-icon="arrows-arrow-left"></i><i data-icon="arrows-arrow-right"></i></span><p>Drag to steer or hold A/D or the arrow keys. Pass close to oncoming traffic on the right to earn 2 coins.</p></div>
       <div><span><i data-icon="arrows-arrow-up"></i></span><p>Tap or press Space to jump. Do it twice to backflip over traffic for triple points.</p></div>
       <div><span><i class="bag-art"></i></span><p>Each blue bag earns a coin. Jump barriers for gold bags worth five.</p></div>
       <div><span><i class="cross-art"></i></span><p>Green gates heal a heart. Fill the order for bonus coins. Buy bikes, paint and gear in the garage.</p></div>
       <div><span><i class="wing-art"></i></span><p>Glide over traffic in neutral. Steer for the gate as you land.</p></div>
       <div><span><i class="heart-art"></i></span><p>Maya shields you from one crash.</p></div>
-      <div><span><i class="magnet-art"></i></span><p>Bhanja magnet pulls bags from every lane and doubles the coins you earn from them.</p></div>
+      <div><span><i class="magnet-art"></i></span><p>Bhanja magnet pulls bags across the road and doubles the coins you earn from them.</p></div>
       <div><span><i class="cucumber-art"></i></span><p>Blast through traffic with a kakro. For a manual boost, collect 12 bags and press Shift or swipe down.</p></div>
       <div><span><i data-icon="schedule-clock"></i></span><p>Make 5 deliveries in the 60s test ride for violet paint. Deliver 5 full orders for mint.</p></div>
     </div>

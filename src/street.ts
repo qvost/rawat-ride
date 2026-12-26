@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Parts, surface, type Point} from './rider-geometry'
 import {createCity} from './city'
+import {roadHalf,curvature,circuit} from './road'
 
 function paintRoad() {
   const c=document.createElement('canvas');c.width=1024;c.height=2048
@@ -29,7 +30,7 @@ function paintRoad() {
   }
   ctx.globalAlpha=1
   // Paired tyre paths, with lighter grit between the wheels.
-  for(const center of [184,512,840]) for(const dx of [-72,72]) {
+  for(const center of [265,759]) for(const dx of [-72,72]) {
     const x=center+dx
     const wear=ctx.createLinearGradient(x-43,0,x+43,0)
     wear.addColorStop(0,'#1c192200');wear.addColorStop(.5,'#26233238');wear.addColorStop(1,'#17192700')
@@ -47,9 +48,9 @@ function paintRoad() {
     ctx.strokeStyle='#332d321e';ctx.lineWidth=5;ctx.stroke()
     ctx.strokeStyle='#241b266e';ctx.lineWidth=.75+random();ctx.stroke()
   }
-  for (const x of [35,348,676,989]) {
+  for (const x of [31,512,993]) {
     const edge=x<100||x>900
-    const paint=edge?'#fcd36f':'#fcf6df'
+    const paint=edge?'#fcf6df':'#ffd255'
     const length=edge?2048:305
     for(let j=0;j<(edge?1:3);j++) {
       const y=j*2048/3
@@ -75,15 +76,15 @@ function paintRoad() {
 function roadside() {
   const m=new Parts()
   for (const side of [-1,1]) {
-    m.box(0xe4c094,[7.8*side,.065,0],[4.8,.18,24])
-    for(let j=0;j<20;j++) m.box(j%2?0x373951:0xfff6d9,[5.52*side,.093,1.2*j-11.4],[.26,.17,1.192])
+    m.box(0xe4c094,[8.6*side,.065,0],[4.8,.18,24])
+    for(let j=0;j<20;j++) m.box(j%2?0x373951:0xfff6d9,[6.32*side,.093,1.2*j-11.4],[.26,.17,1.192])
     for (const z of [-8.4,3.6]) {
-      m.box(0x272634,[5.24*side,.006,z],[.32,.012,.72])
-      for (let i=0;i<8;i++) m.box(0x5e5c5b,[5.24*side,.014,z+i*.094-.33],[.29,.009,.039])
+      m.box(0x272634,[6.04*side,.006,z],[.32,.012,.72])
+      for (let i=0;i<8;i++) m.box(0x5e5c5b,[6.04*side,.014,z+i*.094-.33],[.29,.009,.039])
     }
     for (let cable=0;cable<3;cable++) {
       function wire(i:number):Point {
-        return [6*side+Math.sin(i*.46)*.051*cable,7.62-.3*cable-(.76+cable*.16)*Math.sin(i*Math.PI/12),i*2-12]
+        return [6.8*side+Math.sin(i*.46)*.051*cable,7.62-.3*cable-(.76+cable*.16)*Math.sin(i*Math.PI/12),i*2-12]
       }
       for (let i=0;i<12;i++) m.rod(0x191c31,wire(i),wire(i+1),.016,.016,4)
     }
@@ -91,11 +92,25 @@ function roadside() {
   return m.build('Curbs',new T.MeshLambertMaterial({vertexColors:true}))
 }
 
+function crossing() {
+  const m=new Parts(), paint=0xe0dccc
+  for(let stripe=-6;stripe<=6;stripe++)m.box(paint,[.84*stripe,.003,0],[.44,.004,2.96])
+  for(const side of [-1,1]) {
+    const x=side*3.06
+    m.box(paint,[x,.003,-side*3.1],[5.24,.004,.29])
+    m.box(paint,[x,.003,-side*9.3],[.32,.004,3.1])
+    for(const s of [-1,1]) {
+      m.box(paint,[x+s*.39,.003,-side*8.22],[.3,.004,1.76],0,[0,-s*side*.48,0])
+    }
+  }
+  return m.build('Zebra crossing',new T.MeshLambertMaterial({vertexColors:true}))
+}
+
 function streamer() {
   const m=new Parts()
   const palette=[0x105ec0,0xfffbea,0xe92c31,0x009d60,0xffbe05]
-  const cord=(f:number):Point=>[-6+12*f,7.5-1.6*Math.sin(f*Math.PI),-Math.sin(f*Math.PI)*.48]
-  for (const x of [-6,6]) m.rod(0x53505a,[x,5.16,0],[x,7.61,0],.064,.042,6)
+  const cord=(f:number):Point=>[-6.8+13.6*f,7.5-1.6*Math.sin(f*Math.PI),-Math.sin(f*Math.PI)*.48]
+  for (const x of [-6.8,6.8]) m.rod(0x53505a,[x,5.16,0],[x,7.61,0],.064,.042,6)
   for(let i=0;i<25;i++) {
     const a=cord(i/25), b=cord((i+1)/25)
     m.rod(0x272237,a,b,.014,.014,4)
@@ -115,17 +130,18 @@ export function createStreet(dusk:{value:number}) {
   const root=new T.Group()
   const city=createCity();root.add(city.root)
   const map=paintRoad()
-  const asphalt=new T.Mesh(new T.PlaneGeometry(10.82,176,1,160).rotateX(-Math.PI/2),new T.MeshPhongMaterial({map,specular:0x333536,shininess:12}))
+  const asphalt=new T.Mesh(new T.PlaneGeometry(2*roadHalf+.02,176,1,160).rotateX(-Math.PI/2),new T.MeshPhongMaterial({map,specular:0x333536,shininess:12}))
   asphalt.position.set(0,0,-70);root.add(asphalt)
   const pave=roadside(), lines=streamer()
   const walk=Array.from({length:8},()=>pave.clone())
   const flags=Array.from({length:4},()=>lines.clone())
-  root.add(...walk,...flags)
+  const stripes=crossing()
+  root.add(...walk,...flags,stripes)
   const bend={value:0}
   const materials=new Set<T.Material>()
   root.traverse(obj=>{
     if(!(obj instanceof T.Mesh))return
-    obj.castShadow=obj!==asphalt;obj.receiveShadow=true
+    obj.castShadow=obj!==asphalt && obj!==stripes;obj.receiveShadow=true
     const mat:T.Material=obj.material
     if(materials.has(mat))return
     materials.add(mat)
@@ -152,7 +168,7 @@ export function createStreet(dusk:{value:number}) {
       shader.uniforms.bend=bend
       shader.vertexShader='uniform float bend;\n'+shader.vertexShader.replace('#include <project_vertex>',
         `vec4 wp = modelMatrix * vec4(transformed, 1.0);
-         float s=max(0.0, -wp.z-5.);
+         float s=max(0.0, -wp.z-4.);
          wp.x+=bend*s*s;
          vec4 mvPosition=viewMatrix*wp;
          gl_Position=projectionMatrix*mvPosition;`)
@@ -160,12 +176,19 @@ export function createStreet(dusk:{value:number}) {
   })
   function update(distance:number,menu:boolean) {
     const d=menu?0:distance
-    bend.value=menu?0:.00245*Math.sin(d*.009)+.0014*Math.sin(.014*d)
+    bend.value=menu?0:curvature(d)
     city.update(d)
     map.offset.y=(d%22)/22
-    walk.forEach((v,i)=>v.position.z=T.MathUtils.euclideanModulo(d-20-i*24+162,192)-162)
-    // The chase camera rises to 7.47 m during a glide in portrait mode.
-    flags.forEach((v,i)=>v.position.set(0,menu?-.57:2.55,T.MathUtils.euclideanModulo(d-8-i*48+162,192)-162))
+    walk.forEach((v,i)=>v.position.z=T.MathUtils.euclideanModulo(d-24-i*24+162,192)-162)
+    stripes.position.z=T.MathUtils.euclideanModulo(d-24+160,192)-160
+    const crossingAt=T.MathUtils.euclideanModulo(d-stripes.position.z,circuit)
+    stripes.visible=!menu && (crossingAt<576 || crossingAt>1152)
+    // Clear the high chase camera during a glide and leave the cable bridge open.
+    flags.forEach((v,i)=>{
+      v.position.set(0,menu?-.57:2.55,T.MathUtils.euclideanModulo(d-12-i*48+162,192)-162)
+      const at=T.MathUtils.euclideanModulo(d-v.position.z,circuit)
+      v.visible=at<696 || at>792
+    })
   }
   return {root,update,bend}
 }

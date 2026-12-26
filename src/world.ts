@@ -5,6 +5,7 @@ import {createStreet} from './street'
 import {objects,shadowMap} from './pickups'
 import {clamp,jumpSeconds,type Ride,type EventName,type Item} from './ride'
 import {createGear} from './gear'
+import {createCrowd} from './crowd'
 import {createEffects} from './effects'
 
 export function createWorld(canvas:HTMLCanvasElement) {
@@ -15,10 +16,10 @@ export function createWorld(canvas:HTMLCanvasElement) {
   const rider=createRider()
   const fog=scene.fog=new T.FogExp2(0xfff4d9,.021)
   const shadowTex=shadowMap(), models=objects(shadowTex)
-  const effects=createEffects()
+  const effects=createEffects(), crowd=createCrowd()
   const gear=createGear()
   rider.root.add(effects.rockets,gear.root)
-  scene.add(effects.root)
+  scene.add(effects.root,crowd.root)
   const shadow=new T.Mesh(new T.PlaneGeometry(1.52,3.36).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}))
   // Flip around the combined center of mass, not the contact patch.
   const bike=new T.Group()
@@ -80,7 +81,7 @@ export function createWorld(canvas:HTMLCanvasElement) {
     const t=still?0:time
     street.update(r.meters,menu)
     light.update(r.meters,menu,aspect)
-    models.root.visible=!menu
+    crowd.root.visible=models.root.visible=!menu
     effects.root.visible=!menu&&!still
     gear.update(r,menu,still)
     effects.rockets.visible=!menu&&r.kakroPower
@@ -125,10 +126,10 @@ export function createWorld(canvas:HTMLCanvasElement) {
       boost+=((r.boost>0?1:0)-boost)*(snap?1:1-Math.exp(-dt*6))
       const shake=still?0:Math.max(0,r.safety-1.43)*.24
       const narrow=clamp((1.05-aspect)/.62,0,1)
-      const z=6+2.4*narrow
-      camera.fov=56+11*narrow+(still?0:boost*9)
-      camera.position.set(follow*(.62+.12*narrow)+shake*Math.sin(t*76),4.13+narrow*.53+r.y*.22+r.lift*.56+shake*Math.cos(t*57),z)
-      camera.lookAt(look*(.51+.08*narrow)+street.bend.value*80,1.16+r.y*.13+r.lift*.17,-5.8)
+      const z=6.55+2.75*narrow
+      camera.fov=57+10*narrow+(still?0:boost*9)
+      camera.position.set((r.x*.82+follow*.18)*(.91+.05*narrow)+shake*Math.sin(t*76),4.38+narrow*.55+r.y*.22+r.lift*.56+shake*Math.cos(t*57),z)
+      camera.lookAt(look*(.55+.22*narrow)+street.bend.value*105,1.2+r.y*.13+r.lift*.17,-6.5)
       if(!still) camera.rotateZ(target*.029)
       const u=r.jumpTime/jumpSeconds
       const pitch=r.lift>.01?.09:(u-.5)*.69*Math.min(1,r.y*2)
@@ -136,7 +137,8 @@ export function createWorld(canvas:HTMLCanvasElement) {
       bike.position.set(r.x,1.04+r.y,0)
       bike.rotation.set(pitch+roll+boost*.052,-target*.18,-target*.38,'YZX')
       rider.update(r.time,r.speed,target,Math.min(1,r.y/2.2))
-      models.update(r,street.bend.value,still)
+      models.update(r,still,camera.position)
+      crowd.update(r.meters,r.time,still)
       if (!still) effects.update(r,bike.quaternion)
     }
     camera.updateProjectionMatrix()
@@ -145,5 +147,5 @@ export function createWorld(canvas:HTMLCanvasElement) {
     shadow.material.opacity=Math.max(.21,.98-.25*(bike.position.y-1.04))
     renderer.render(scene,camera)
   }
-  return {render,rider,fitHome,portraitReady:rider.portraitReady,event,reset:effects.reset}
+  return {render,rider,fitHome,portraitReady:rider.portraitReady,event,reset(){prev=-1;effects.reset();models.reset()}}
 }

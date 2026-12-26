@@ -3,6 +3,7 @@ import type {Reaction} from './lines'
 import {createSoundboard} from './soundboard'
 import {paints, Progress, trialPaint, orderPaint, ordersToUnlock} from './progress'
 import {Ride, bikes, kits, powers, maxCharge, boostSeconds, glideSeconds, expressSeconds, trialDrops, type Course, type EventName, type Item} from './ride'
+import {steeringLimit,districtLength,districts} from './road'
 import {createWorld} from './world'
 
 const el=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!
@@ -25,7 +26,11 @@ const panel={about:el<HTMLDialogElement>('#about'),help:el<HTMLDialogElement>('#
 type Mode='menu'|'garage'|'play'|keyof typeof panel
 let mode:Mode='menu', previous:'menu'|'garage'='menu'
 let ride=new Ride()
-let gesture:{x:number,y:number,id:number}|null=null
+const steering=el<HTMLInputElement>('#steering')
+steering.min=String(-steeringLimit)
+steering.max=String(steeringLimit)
+const held=new Set<string>()
+let gesture:{x:number,y:number,id:number,drag:boolean,goal:number}|null=null
 let turn=0, goal=0, selection=0, last=0, targetTime=0
 let shop:'bike'|'paint'|'kit'|'rider'='bike'
 let closeUp=false, zoom=0
@@ -49,6 +54,7 @@ function announce(message:string, tone='good', seconds=1.25) {
   if(!reduced.matches) for(const a of prompt.getAnimations()){ a.currentTime=0;a.play() }
 }
 function syncHud() {
+  if(touch.matches && Math.abs(steering.valueAsNumber-ride.x)>.005 && !steering.matches(':active'))steering.valueAsNumber=ride.x
   const live=ride.boost>0
   const trial=ride.course==='trial'
   text('points',trial?Math.ceil(ride.remaining)+'s':number(ride.score))
@@ -115,6 +121,8 @@ function show(to:Mode) {
   if(mode!=='play'&&mode!=='garage'&&mode!=='menu')panel[mode].showModal()
 }
 function cancelGesture() {
+  held.clear()
+  ride.hold(0)
   if(gesture && canvas.hasPointerCapture(gesture.id))canvas.releasePointerCapture(gesture.id)
   gesture=null
 }
@@ -136,7 +144,7 @@ function start(course:Course='endless') {
   audio.sfx('start')
   audio.react('start')
   if(course==='trial')announce(save.bestTimeMs?'5 drops · Beat '+seconds(save.bestTimeMs):'5 deliveries in 60s!', 'good',2.45)
-  else if(!save.runs)announce(touch.matches?'Swipe toward the blue bags':'Follow the bags with ← and →','',2.25)
+  else if(!save.runs)announce(touch.matches?'Drag to follow the bags':'Hold ← or → to steer','',2.25)
   else announce('Pack '+ride.target+' bags for the clinic','',1.8)
 }
 function pause() {
@@ -157,6 +165,7 @@ function exit() {
   show('menu')
 }
 function finish() {
+  cancelGesture()
   const best=ride.score>save.best
   const trial=ride.course==='trial'
   const unlockMint=!save.owned.has(orderPaint) && save.fullOrders+ride.fullOrders>=ordersToUnlock
@@ -192,7 +201,7 @@ function finish() {
 
 function react(cue:Reaction) {
   // A bag can fill the order immediately before a power pickup. Save the line for the power.
-  if((cue==='packed'||cue==='ready') && ride.items.some(i=>!i.passed && i.lane===ride.lane &&
+  if((cue==='packed'||cue==='ready') && ride.items.some(i=>!i.passed && Math.abs(i.x-ride.x)<1.4 &&
     -i.z<ride.speed*1.8 && powers.some(power=>power===i.kind)))return
   // Leave a gap for the last checkpoint and finish lines on the timed route.
   if(ride.course==='trial' && ride.deliveries>=trialDrops-2 && cue!=='almost' && cue!=='miss') {
@@ -266,8 +275,9 @@ function feedback(name:EventName,item?:Item) {
     case 'near':
     case 'clear': {
       const trick=ride.flipDuration && name==='clear'
-      const message=trick?'Backflip!':ride.glide?'No petrol!':name==='near'?'Too close!':'Clean jump!'
-      if(prompt.hidden)announce(ride.course==='trial'?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
+      const oncoming=name==='near' && (item?.velocity??0)<0
+      const message=oncoming?'Oncoming! +2 coins':trick?'Backflip!':ride.glide?'No petrol!':name==='near'?'Too close!':'Clean jump!'
+      if(prompt.hidden)announce(ride.course==='trial'||oncoming?message:message+' +'+(trick?150:50)*ride.multiplier,'good',.93)
       audio.sfx('near')
       react(trick?'flip':name)
       break
@@ -423,8 +433,6 @@ function wireControls(){
   const handle=(key:string)=>{
     if(mode!=='play')return
     switch(key){
-      case 'ArrowLeft':case 'KeyA':ride.turn(-1);break
-      case 'ArrowRight':case 'KeyD':ride.turn(1);break
       case 'ArrowUp':case 'KeyW':case 'Space':ride.jump();break
       case 'ArrowDown':case 'KeyS':case 'ShiftLeft':case 'ShiftRight':ride.rush();break
       case 'KeyH':
@@ -434,23 +442,47 @@ function wireControls(){
       case 'Escape':case 'KeyP':pause();break
     }
   }
-  for(const [selector,key] of Object.entries({'#horn':'KeyH','#jump':'Space','#left':'ArrowLeft','#right':'ArrowRight','#power':'ShiftLeft'})) {
+  for(const [selector,key] of Object.entries({'#horn':'KeyH','#jump':'Space','#power':'ShiftLeft'})) {
     el(selector).onpointerdown=e=>{if(e.button===0)handle(key)}
     el(selector).onclick=e=>{if(!e.detail)handle(key)}
   }
+  const steerKeys=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD'])
+  // Some input sources send only key. Use the same identity on press and release.
+  function controlCode({code,key}:KeyboardEvent) {
+    if(code && code!=='Unidentified')return code
+    if(key===' ')return 'Space'
+    if(key==='Shift')return 'ShiftLeft'
+    return /^[a-z]$/i.test(key)?'Key'+key.toUpperCase():key
+  }
+  function drive() {
+    const left=held.has('ArrowLeft')||held.has('KeyA')
+    const right=held.has('ArrowRight')||held.has('KeyD')
+    ride.hold(Number(right)-Number(left))
+  }
+  steering.oninput=()=>{
+    if(mode==='play')ride.steerTo(steering.valueAsNumber)
+  }
+  window.addEventListener('keyup',e=>{
+    if(held.delete(controlCode(e)))drive()
+  })
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey)return
-    if(e.code==='KeyM' && !e.repeat){toggleSound();return}
+    const code=controlCode(e)
+    if(code==='KeyM' && !e.repeat){toggleSound();return}
     if(mode==='play'){
-      if(e.code==='Space'&&document.activeElement?.matches('button:focus-visible'))return
-      if(e.code!=='Tab' && e.code!=='Enter')e.preventDefault()
-      if(!e.repeat)handle(e.key==='Shift'?'ShiftLeft':e.code||e.key)
-    } else if(mode==='pause' && e.code==='KeyP' && !e.repeat)resume()
-    else if(mode==='menu' && (e.code==='Enter'||e.code==='Space') && !e.repeat && !document.activeElement?.matches('button')){e.preventDefault();start()}
+      if(code==='Space'&&document.activeElement?.matches('button:focus-visible'))return
+      if(code!=='Tab' && code!=='Enter')e.preventDefault()
+      if(e.repeat)return
+      if(steerKeys.has(code)) {
+        held.add(code)
+        drive()
+      } else handle(code)
+    } else if(mode==='pause' && code==='KeyP' && !e.repeat)resume()
+    else if(mode==='menu' && (code==='Enter'||code==='Space') && !e.repeat && !document.activeElement?.matches('button')){e.preventDefault();start()}
     else if(mode==='garage'){
-      if(e.code==='Escape')exit()
-      if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
-        goal+=e.code==='ArrowRight'?1:-1
+      if(code==='Escape')exit()
+      if(code==='ArrowLeft'||code==='ArrowRight'){
+        goal+=code==='ArrowRight'?1:-1
         invalidate()
       }
     }
@@ -462,25 +494,37 @@ function wireControls(){
       turn=goal=goal+dx*5/Math.min(660,innerWidth)
       gesture.x=e.clientX
       invalidate()
-    }else if(mode==='play' && Math.max(Math.abs(dx),Math.abs(dy))>22){
-      handle(Math.abs(dx)>Math.abs(dy)?dx>0?'ArrowRight':'ArrowLeft':dy<0?'ArrowUp':'ArrowDown')
-      gesture=null
+    }else if(mode==='play'){
+      if(!gesture.drag && Math.abs(dy)>Math.abs(dx)) {
+        if(Math.abs(dy)>22) {
+          handle(dy<0?'ArrowUp':'ArrowDown')
+          gesture=null
+        }
+        return
+      }
+      if(!dx || (!gesture.drag && Math.abs(dx)<6))return
+      gesture.drag=true
+      const metresPerPixel=2*steeringLimit/Math.min(580,innerWidth*.61)
+      gesture.goal=ride.steerTo(gesture.goal+dx*metresPerPixel)
+      gesture.x=e.clientX
     }
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0)return
+    if(e.button!==0||gesture)return
     canvas.setPointerCapture(e.pointerId)
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,goal:ride.x}
   }
   canvas.onpointermove=move
   canvas.onpointerup=e=>{
     move(e)
     if(gesture?.id!==e.pointerId)return
     if(mode==='menu'){audio.resume();audio.voice('test-ride',true)}
-    if(mode==='play')ride.jump()
+    if(mode==='play'&&!gesture.drag)ride.jump()
     gesture=null
   }
-  canvas.onpointercancel=()=>{gesture=null}
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(gesture?.id===e.pointerId)gesture=null
+  }
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     pause()
@@ -522,7 +566,11 @@ function frame(now:number) {
   const dt=Math.max(0,Math.min((now-last)*.001,.11))
   last=now
   if(mode==='play') {
+    const district=Math.floor(ride.meters/districtLength)
     ride.advance(dt)
+    if(!ride.finished && prompt.hidden && Math.floor(ride.meters/districtLength)!==district) {
+      announce(districts[(district+1)%districts.length],'',1.5)
+    }
     // Give the opening greeting and the last timed delivery room to play.
     const allowVerse=ride.time>=5 && (ride.course!=='trial' || (ride.remaining>10 && ride.deliveries<trialDrops-1))
     audio.update(ride.glide && !ride.boost?0:ride.speed,ride.boost>0,dt,allowVerse)

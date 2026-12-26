@@ -52,7 +52,9 @@ void (window.hornCheck = (async () => {
       return response
     }
     await new Promise(resolve => button('trial').addEventListener('click', resolve, {once: true}))
-    button('left').click() // Avoid the first barrier and its crash line.
+    const steering = button('steering')
+    steering.value = '0.94' // Pass the first vehicle without starting a crash line.
+    steering.dispatchEvent(new Event('input'))
     await until(() => voices.length && music && master.value > .65)
     horn.click()
     await until(() => requests > 0)

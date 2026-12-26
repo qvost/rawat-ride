@@ -6,9 +6,8 @@ import {Progress, orderPaint, trialPaint} from '../src/progress.ts'
 function runTrial(fps:number) {
   const ride = new Ride(undefined,undefined,'trial')
   while(!ride.finished) {
-    const mark=ride.items.find(i=>!i.passed && -i.z<ride.speed*.43 &&
-      onRoute(i.kind))
-    if(mark)ride.turn(Math.sign(mark.lane-ride.lane))
+    const mark=ride.items.find(i=>!i.passed && onRoute(i.kind))
+    if(mark)ride.steerTo(mark.x)
     if(ride.ready)ride.rush()
     ride.advance(1/fps)
   }
@@ -65,14 +64,14 @@ test('only a win earns the special paint and a time, separate from the endless b
 
 test('boost magnet catches bags across lanes but a kakro needs steering',()=>{
   const ride=new Ride()
-  const item={lane:1,z:-2,velocity:0,closest:Infinity,passed:false}
+  const item={x:2.9,z:-2,velocity:0,closest:Infinity,passed:false}
   ride.items=[{...item,kind:'kakra'},{...item,kind:'bag'}]
   ride.charge=maxCharge
   ride.rush()
   ride.advance(.35)
   assert.equal(ride.coins,1)
   assert.equal(ride.kakros,0)
-  ride.items=[{...item,kind:'kakra',lane:0}]
+  ride.items=[{...item,kind:'kakra',x:ride.x}]
   ride.advance(.1)
   assert.equal(ride.kakroPower,true)
   ride.advance(boostSeconds)
