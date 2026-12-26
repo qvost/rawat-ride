@@ -48,7 +48,9 @@
       <div id="express" hidden><i class="magnet-art"></i>2× coins</div>
       <div id="payout"><i class="coin-art"></i><b id="coins">0</b></div>
     </div>
-    <div class="scoreboard"><i data-icon="schedule-clock"></i><b id="points">0</b><span id="mult" hidden></span></div>
+    <div class="scoreboard"><i data-icon="schedule-clock"></i><b id="points">0</b><span id="mult" hidden></span>
+      <div id="milestone"><progress id="bossProgress" max="1000" value="0" aria-labelledby="bossLabel"></progress><span id="bossLabel"></span></div>
+    </div>
     <div id="prompt" role="status" hidden></div>
     <button id="power" aria-label="Boost" disabled>
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 1H22L14 10H21L5 24L9 14H2Z"/></svg><b id="powerText">Boost</b></span>
@@ -94,6 +96,7 @@
       <div><span><i class="heart-art"></i></span><p>Maya shields you from one crash.</p></div>
       <div><span><i class="magnet-art"></i></span><p>Bhanja magnet pulls bags across the road and doubles the coins you earn from them.</p></div>
       <div><span><i class="cucumber-art"></i></span><p>Blast through traffic with a kakro. For a manual boost, collect 12 bags and press Shift or swipe down.</p></div>
+      <div><span><i data-icon="arrows-arrow-left"></i><i data-icon="arrows-arrow-right"></i></span><p>Ka Gang attacks at 100,000 points and every 150,000 after that. Steer out of the red circles before the chillies hit. Dodge them all for 75 coins.</p></div>
       <div><span><i data-icon="schedule-clock"></i></span><p>Make 5 deliveries in the 60s test ride for violet paint. Deliver 5 full orders for mint.</p></div>
     </div>
     <button id="startRide" class="primary"><span>Play</span></button>
@@ -109,7 +112,7 @@
       <a href="https://github.com/qvost" target="_blank" rel="noopener noreferrer"><i data-icon="code-code"></i>GitHub</a>
       <a href="https://qvost.vercel.app/" target="_blank" rel="noopener noreferrer"><i data-icon="other-globe"></i>Portfolio</a>
     </nav>
-    <p>A fan game inspired by Sangam Rawat.<br>Voice clips from <a href="https://www.youtube.com/@Rawatpharmacy" target="_blank" rel="noopener noreferrer">Rawat Pharmacy</a>.</p>
+    <p>A fan game inspired by Sangam Rawat.<br>Voice clips from <a href="https://www.youtube.com/@Rawatpharmacy" target="_blank" rel="noopener noreferrer">Rawat Pharmacy</a> and <a href="https://www.youtube.com/shorts/R5fq81t9omo" target="_blank" rel="noopener noreferrer">Rifatnaaz</a>.</p>
   </dialog>
   <dialog id="voices" aria-labelledby="voicesTitle">
     <button class="round close" aria-label="Close soundboard"><i data-icon="indicators-cross"></i></button>

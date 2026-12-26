@@ -39,6 +39,7 @@ let world:ReturnType<typeof createWorld>
 const prompt=el('#prompt'), impact=el('#impact'), boost=el<HTMLButtonElement>('#power')
 const life=el('.health'), horn=el('#horn')
 const scoreboard=el('.scoreboard'), mult=el('#mult'), fill=el('#fill')
+const bossBar=el<HTMLProgressElement>('#bossProgress'), hud=el('#hud')
 const order=el('#order'), shield=el('#shield'), glide=el('#glide'), express=el('#express')
 const paintMenu=el('.paint-menu')
 const logo=el('#home h1'), actions=el('#home .actions')
@@ -58,6 +59,16 @@ function syncHud() {
   if(touch.matches && Math.abs(steering.valueAsNumber-ride.x)>.005 && !steering.matches(':active'))steering.valueAsNumber=ride.x
   const live=ride.boost>0
   const trial=ride.course==='trial'
+  const fight=ride.boss
+  hud.classList.toggle('fighting',!!fight)
+  if(!trial){
+    const count=fight?.phase==='attack'
+    const label=count?'Throw '+fight.wave+'/'+fight.total:fight?'Ka Gang':'Boss '+ride.nextBoss/1000+'k'
+    text('bossLabel',label)
+    const value=count?(fight.wave-Number(!fight.result))/fight.total:ride.bossProgress
+    const percent=Math.floor(value*1000)
+    if(bossBar.value!==percent)bossBar.value=percent
+  }
   text('points',trial?Math.ceil(ride.remaining)+'s':number(ride.score))
   scoreboard.classList.toggle('urgent',trial && ride.remaining<=10)
   text('cargo',Math.min(ride.cargo,ride.target)+'/'+ride.target)
@@ -192,7 +203,7 @@ function finish() {
   }
   text('score',number(ride.score))
   text('recordScore',best?'New best!':'Best '+number(save.best))
-  const recap=ride.kakros && ride.smashes?'Kakro Airlines. The landing costs extra.'
+  const recap=ride.boss?'Sir, I said no extra chilli.':ride.bosses?'One doko of achar, delivered.':ride.kakros && ride.smashes?'Kakro Airlines. The landing costs extra.'
     :ride.smashes?'Sir, the road is clear now.'
     :ride.stunts?'I was just trying to turn, sir.'
     :ride.fullOrders?'Bags delivered. Has anyone seen the bike?'
@@ -215,6 +226,22 @@ function react(cue:Reaction) {
 function feedback(name:EventName,item?:Item) {
   world.event(name,ride,item)
   switch(name) {
+    case 'incoming':audio.bossCue();break
+    case 'ambush':
+      audio.bossCue(true)
+      announce('Dodge the chillies!', 'bad',2.32)
+      break
+    case 'throw':audio.sfx('throw');break
+    case 'dodge':
+      audio.sfx('near')
+      announce(ride.boss?.close?'Extra spicy! +5 coins':'Dodged! +500','good',.6)
+      break
+    case 'defeated':
+      audio.sfx('delivery')
+      announce('Achar delivered! +'+ride.boss!.prize+' coins','rush',1.96)
+      react('win')
+      break
+    case 'departed':prompt.hidden=true;break
     case 'bag': audio.sfx('bag');break
     case 'gold':
       announce('Gold bag! +5','good')
@@ -294,7 +321,7 @@ function feedback(name:EventName,item?:Item) {
       formatHealth()
       audio.sfx('hit')
       if(ride.hearts) {
-        announce(ride.hearts===1?'Last heart!':'Brake chhaina!', 'bad')
+        announce(ride.hearts===1?'Last heart!':ride.boss?'Piro!':'Brake chhaina!', 'bad',ride.boss?.65:1.25)
         react(ride.hearts===2?'hit':'lastHeart')
         if(!reduced.matches){impact.hidden=false;for(const a of impact.getAnimations()){a.currentTime=0;a.play()}}
       }
@@ -586,11 +613,11 @@ function frame(now:number) {
   if(mode==='play') {
     const district=Math.floor(ride.meters/districtLength)
     ride.advance(dt)
-    if(!ride.finished && prompt.hidden && Math.floor(ride.meters/districtLength)!==district) {
+    if(!ride.finished && !ride.boss && prompt.hidden && Math.floor(ride.meters/districtLength)!==district) {
       announce(districts[(district+1)%districts.length],'',1.5)
     }
     // Give the opening greeting and the last timed delivery room to play.
-    const allowVerse=ride.time>=5 && (ride.course!=='trial' || (ride.remaining>10 && ride.deliveries<trialDrops-1))
+    const allowVerse=!ride.boss && ride.time>=5 && (ride.course!=='trial' || (ride.remaining>10 && ride.deliveries<trialDrops-1))
     audio.update(ride.glide && !ride.boost?0:ride.speed,ride.boost>0,dt,allowVerse)
     syncHud()
   } else if(mode==='soundboard') {

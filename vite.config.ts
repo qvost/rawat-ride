@@ -41,6 +41,7 @@ export default defineConfig(({mode}) => ({
       rollupOptions: {output: {
         manualChunks(id: string) {
           if (id.endsWith('/three/build/three.core.js')) return 'three-core'
+          if (id.endsWith('/loaders/GLTFLoader.js')) return 'boss-loader'
           if (id.includes('/node_modules/three/')) return 'three'
         },
       }},

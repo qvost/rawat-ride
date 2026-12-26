@@ -272,3 +272,31 @@ body:not([data-mode=garage]) #zoom{display:none}
   #clips{grid-template-columns:repeat(4,1fr);gap:8px}#clips button{font-size:14px;min-height:46px;padding:5px 3px}
   #voices .under{margin:14px auto 0;max-width:355px}#voices .under button{height:33px}#hornHint{margin-top:10px;font-size:13px}
 }
+
+/* Keep the next boss target attached to the live score. */
+[data-course=trial] #milestone,.fighting :is(#jump,#power,.counts){display:none}
+[data-course=endless] .scoreboard{padding-bottom:clamp(28px,3.7vh,35px);min-width:clamp(135px,22vh,238px)}
+[data-course=endless] #prompt{top:max(16%,calc(var(--top) + clamp(36px,6.1vh,68px) + 60px))}
+#milestone{position:absolute;inset:auto 13px 8px;display:flex;gap:8px;align-items:center;color:#fff;font:800 clamp(13px,1.8vh,18px)/1 Barlow,sans-serif;white-space:nowrap}
+#bossProgress{display:block;appearance:none;flex:1;width:0;min-width:0;height:8px;background:#445985;overflow:hidden;border:0;border-radius:6px}
+#bossProgress::-webkit-progress-bar{background:#445985}
+#bossProgress::-webkit-progress-value{background:var(--shine)}
+#bossProgress::-moz-progress-bar{background:var(--shine)}
+.fighting .scoreboard{background:#a91334}
+.fighting #horn{right:var(--edge)}
+.fighting #prompt{top:auto;bottom:calc(var(--bottom) + 5px);font-size:clamp(21px,3.7vh,42px)}
+@media(max-aspect-ratio:92/100),(pointer:coarse),(max-width:800px){
+  .fighting #prompt{top:calc(var(--top) + clamp(36px,6.1vh,68px) + 60px);bottom:auto;font-size:clamp(20px,5.6vw,28px)}
+}
+@media(max-width:550px),(max-height:520px){
+  [data-course=endless] .scoreboard{min-width:clamp(104px,33vw,145px);padding:4px 8px 25px;font-size:clamp(20px,6.4vw,29px)}
+  #milestone{font-size:12px;inset:auto 9px 7px;gap:5px}
+  #bossProgress{height:6px}
+  [data-course=endless] #prompt{top:calc(var(--top) + 86px)}
+}
+@media(max-width:420px){[data-course=endless] #mult{position:static;padding:0;background:none;margin:0 0 0 4px}}
+@media(max-width:360px){[data-course=endless] .scoreboard{font-size:19px;min-width:95px;padding-inline:5px}#milestone{inset-inline:7px}.vitals{padding-inline:5px}}
+@media(max-height:520px) and (orientation:landscape){
+  [data-course=endless] #prompt{top:auto;bottom:var(--bottom);font-size:18px;max-width:calc(100vw - min(64vw,356px) - 2 * var(--edge) - 12px)}
+  [data-course=endless] #prompt:not([hidden])~#speed{display:none}
+}

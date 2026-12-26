@@ -1,3 +1,4 @@
+import {BossFight,bossInterval,firstBoss,type BossEvent} from './boss'
 import {fleet} from './fleet'
 import {startX, steeringLimit} from './road'
 import {start, nextAnchor, offset, type Anchor} from './route'
@@ -20,7 +21,7 @@ export function isHazard(kind:ItemKind): kind is Hazard {
 export function onRoute(kind:ItemKind) { return !isHazard(kind) && kind!=='gold' }
 export type Item = {kind:ItemKind, x:number, z:number, velocity:number, passed:boolean, closest:number, warned?:boolean, model?:number, yaw?:number}
 export const barrier = {width:2.45,length:.55,height:.87}
-export type EventName = Power|'bag'|'gold'|'packed'|'save'|'warning'|'delivery'|'miss'|'jump'|'hit'|'boost'|'ready'|'smash'|'near'|'clear'|'finish'|'flip'
+export type EventName = BossEvent|Power|'bag'|'gold'|'packed'|'save'|'warning'|'delivery'|'miss'|'jump'|'hit'|'boost'|'ready'|'smash'|'near'|'clear'|'finish'|'flip'
 export const bikes = [
   {name:'Pharmacy 125', price:0, perk:'Earn coins for bags and full orders', bonus:'none'},
   {name:'Galli Dirt', price:150, perk:'+3 coins per traffic jump', bonus:'jump'},
@@ -76,6 +77,13 @@ export class Ride {
   boost = 0
   safety = 0
   items: Item[] = []
+  boss:BossFight|null=null
+  bosses=0
+  private warned=false
+  private origin=0
+  private suspended?:Pick<Ride,'glide'|'boost'|'express'|'kakroPower'|'lift'>
+  get nextBoss(){return firstBoss+this.bosses*bossInterval}
+  get bossProgress(){return this.boss?1:1-(this.nextBoss-this.score)/(this.bosses?bossInterval:firstBoss)}
   private offers:Power[] = []
   private previousPower?:Power
   private row = 0
@@ -92,7 +100,7 @@ export class Ride {
   get magnet() { return this.express>0 || this.boost>0 }
   get score() { return Math.floor(this.meters) + this.bonus }
   get multiplier() { return 1 + Math.min(this.streak,4) }
-  get ready() { return !this.finished && this.charge >= maxCharge && this.boost <= 0 }
+  get ready() { return !this.finished && !this.boss && this.charge >= maxCharge && this.boost <= 0 }
   get won() { return this.course==='trial' && this.deliveries>=trialDrops }
   get remaining() { return Math.max(0,trialSeconds-this.time) }
   get flip() { return this.flipDuration ? 1-this.jumpTime/this.flipDuration : 0 }
@@ -158,6 +166,7 @@ export class Ride {
     while(this.anchors.at(-1)!.at<this.meters+175) {
       const prev=this.anchors.at(-1)!, row=this.row++
       const next=nextAnchor(row,this.random)
+      next.at+=this.origin
       this.anchors.push(next)
       const stop=row%6===2, pickup=row%3===1
       for(let n=1;n<=6;n++) {
@@ -196,7 +205,7 @@ export class Ride {
     this.targetX=this.x
   }
   jump() {
-    if(this.finished || this.glide) return
+    if(this.finished || this.boss || this.glide) return
     if(this.jumpTime>0) {
       if(!this.flipDuration && this.jumpTime>=.4) this.flipDuration=this.jumpTime
       return
@@ -260,6 +269,70 @@ export class Ride {
     this.finished=true
     this.emit('finish')
   }
+  private approachBoss() {
+    if(this.course!=='endless')return
+    if(!this.warned && this.score>=this.nextBoss-15_000){
+      this.warned=true
+      this.emit('incoming')
+    }
+    if(this.score<this.nextBoss)return
+    const {glide,boost,express,kakroPower,lift}=this
+    this.suspended={glide,boost,express,kakroPower,lift}
+    this.glide=this.boost=this.express=0
+    this.kakroPower=false
+    this.boss=new BossFight(this.bosses+1)
+    // Keep the order of any power-ups already queued beyond the encounter.
+    for(let i=this.items.length-1;i>=0;i--){
+      const {kind,passed}=this.items[i]
+      if(!passed && kind!=='bag' && kind!=='gold' && kind!=='clinic' && !isHazard(kind))this.offers.push(kind)
+    }
+    this.items=[]
+    this.emit('ambush')
+  }
+
+  private fight(dt:number,fight:BossFight) {
+    const event=fight.step(dt,this.x,this.shield)
+    switch(event) {
+      case 'throw':this.emit('throw');break
+      case 'hit':
+        this.hearts--
+        this.safety=1.8
+        this.streak=0
+        this.emit('hit')
+        if(!this.hearts)this.finish()
+        break
+      case 'shield':
+        this.shield=false
+        this.emit('save')
+        break
+      case 'dodge':
+        this.bonus+=fight.close?1000:500
+        if(fight.close)this.coins+=5
+        this.emit('dodge')
+        break
+      case 'defeated':
+        this.coins+=fight.prize
+        this.bonus+=2500
+        this.bosses++
+        this.emit('defeated')
+        break
+      case 'departed':
+        Object.assign(this,this.suspended)
+        this.suspended=undefined
+        this.boss=null
+        this.warned=false
+        // Restart both moving streams ahead of the bike in their own time coordinates.
+        // A fresh trail guides the rider back from either curb before the first car.
+        this.row=0
+        this.origin=this.meters+68
+        this.anchors=[{...start,at:this.origin+start.at}]
+        for(const flow of this.flows)flow.next=this.origin+(flow.speed>0?38:41)-flow.speed*this.time
+        for(let n=1;n<=10;n++)this.spawn('bag',this.x+(startX-this.x)*n/10,this.meters+16+8*n)
+        this.populate()
+        this.emit('departed')
+        break
+    }
+  }
   private step(dt:number) {
     this.time+=dt
     this.safety=decay(this.safety,dt)
@@ -269,7 +342,7 @@ export class Ride {
     if(!this.boost)this.kakroPower=false
     // Endless builds speed fastest in the first kilometre, then approaches 39 m/s.
     const cruise = this.course==='trial' ? Math.min(31,17+this.meters*.006) : 17+22*this.meters/(this.meters+1000)
-    const targetSpeed = this.boost>0 ? Math.max(41,cruise+10) : cruise
+    const targetSpeed = this.boss ? 24 : this.boost>0 ? Math.max(41,cruise+10) : cruise
     this.speed+=(targetSpeed-this.speed)*(1-Math.exp(-(this.speed<12?1.15:3.1)*dt))
     const move=this.speed*dt
     this.meters+=move
@@ -283,7 +356,11 @@ export class Ride {
     const u=this.jumpTime/jumpSeconds
     // Land through the gate and lift back out. The wings protect the descent, too.
     this.lift=0
-    if(this.glide) {
+    if(this.boss){
+      const f=this.boss
+      const glide=f.phase==='enter'?Math.max(0,1-f.elapsed/.75):f.phase==='exit'?Math.max(0,(f.elapsed-1.25)/.75):0
+      this.lift=glide*this.suspended!.lift
+    } else if(this.glide) {
       const gate=this.items.find(i=>i.kind==='clinic')
       const ramp=clamp(Math.min((glideSeconds-this.glide)/.55,this.glide/.55,gate?(Math.abs(gate.z)-3)/9:1),0,1)
       this.lift=3.6*ramp*ramp*(3-2*ramp)
@@ -294,6 +371,7 @@ export class Ride {
       this.stunts++
       this.emit('flip')
     }
+    if(this.boss)return this.fight(dt,this.boss)
     for(const obj of this.items) {
       obj.z+=move-obj.velocity*dt
       if(obj.velocity!==0)this.placeVehicle(obj)
@@ -377,6 +455,8 @@ export class Ride {
         }
       }
     }
+    this.approachBoss()
+    if(this.boss)return
     if(this.items.some(i=>i.z>12)) this.items=this.items.filter(i=>i.z<=12)
     this.populate()
   }

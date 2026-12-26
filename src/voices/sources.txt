@@ -155,3 +155,9 @@ shayari/shayari-raat.mp3      24.454 to 31.623   Laughing by day, missing someon
 https://www.youtube.com/shorts/_PaToVj49V0
 
 Speech isolation used UVR-MDX-NET-Voc_FT from Ultimate Vocal Remover by Anjok07 and aufr33. The game uses only the isolated readings, with filtering, short fades, loudness adjustment and peak limiting. MP3, mono, 32 kHz, 80 kbps. Decoded loudness ranged from -16.58 to -16.54 LUFS. The highest true peak was -1.72 dBTP. Checks used captions, spectrograms and automated speech classification. No voice synthesis. Speaker identity, exact wording and isolation quality have not been independently checked by ear. Redistribution permission remains unconfirmed.
+
+Ka Gang encounter, December 26, 2026
+
+assets/daya-baya.mp3   8.020 to 11.100   Daya baya ghuma, goli lagdaina!
+https://www.youtube.com/shorts/R5fq81t9omo
+Rifatnaaz repost with an on-screen @pharmacistsangamrawat watermark. The phrase follows the on-screen caption. The speaker has not been independently identified. Two calls from the original street recording, filtered for wind and hiss, faded and leveled. Mono MP3, 32 kHz, 80 kbps. Redistribution permission remains unconfirmed.

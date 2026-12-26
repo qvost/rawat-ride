@@ -14,6 +14,8 @@ Your bike speeds up as you ride. Follow the blue pharmacy bags for a safe route 
 
 Ride through a green gate to deliver, recover a heart and build a multiplier up to 5x. Pack eight bags for your first full order, then alternate between 14 and 18. Full orders pay that many extra coins. A partial order still counts as a delivery. Missing a gate keeps your cargo but breaks the streak. Crashing also breaks it.
 
+Watch the bar below your score. The [Ka Gang leader](checks/ka-gang.jpg) flies in at 100,000 points, then at 250,000 and every 150,000 after that. Steer clear of the red circles before the chillies hit. Each dodge earns 500 points. A close dodge earns 1,000 points and five coins. Survive for 2,500 points and 35 coins, or dodge every throw for 75 coins. Your shield can absorb a hit. Other active powers resume when the road clears.
+
 **60s test ride** lets you borrow any bike for free. Pick one with the arrows and make five deliveries in one minute. Restarts keep your loaner. Returning to the menu restores your own bike. A win unlocks Test ride violet. On the next attempt, each delivery shows how far ahead or behind your best run you are.
 
 | Action | Keyboard | Touch |
@@ -57,6 +59,8 @@ The 32 soundboard clips are excerpts from seven Rawat Pharmacy uploads on YouTub
 
 After a random 60 to 120 seconds of unmuted riding, the game waits for a break in the dialogue and plays a [roadside shayari reading](src/shayari/). Short rides count toward the same timer until you reload the page. The game shuffles ten readings from nine more Rawat Pharmacy Shorts and plays each once before repeating. Your horn can interrupt a reading. Pausing or muting stops the reading and freezes the timer.
 
+The boss entrance uses a separate 3.08-second excerpt from [the requested Short](https://www.youtube.com/shorts/R5fq81t9omo). The web build starts loading the voice, model and model loader 15,000 points before the first fight. A simpler doko stands in if the model is late.
+
 This is an unofficial fan game. Permission to redistribute the recordings and likeness has not been verified. Both builds include third-party licenses and audio credits in the HTML credits element.
 
 ## Development
@@ -75,7 +79,7 @@ Publish all of `dist/` at the site root. Vercel runs `npm run build:site` and ca
 
 ## Checks
 
-See the [two-way traffic and steering checks](checks/valley.md), [shayari playback checks](checks/shayari.md) and [delivery, garage and sound checks](checks/shift.md). The images, measurements and video below document earlier builds.
+See the [boss and test ride checks](checks/boss.md), [two-way traffic and steering checks](checks/valley.md), [shayari playback checks](checks/shayari.md) and [delivery, garage and sound checks](checks/shift.md). The images, measurements and video below document earlier builds.
 
 The game uses an original course, artwork, controls and scoring. The linked Rawat Run game informed the riding theme. The BLANK examples I inspected used page layouts that would have reduced space for steering. The game keeps controls over the full scene.
 

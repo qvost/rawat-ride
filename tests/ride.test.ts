@@ -112,7 +112,7 @@ test('clinics heal up to three hearts, cap the multiplier at five and reset it o
   assert.equal(events.at(-1), 'miss')
 })
 
-test('following the marked trail for 5.5 km avoids moving traffic and reaches every clinic', () => {
+test('following the trail and dodging Ka Gang reaches every clinic across 6.3 km', () => {
   let seed = 2026
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const offered: EventName[]=[]
@@ -122,9 +122,15 @@ test('following the marked trail for 5.5 km avoids moving traffic and reaches ev
   }, random)
   const overtaken = new Set<Item>()
   const models = new Set<number>()
-  for (let frame = 0; frame < 220 * 60 && ride.meters < 5500; frame++) {
+  for (let frame = 0; frame < 220 * 60 && ride.meters < 6300; frame++) {
     const mark = ride.items.find(o => !o.passed && onRoute(o.kind))
     if (mark) ride.steerTo(mark.x)
+    if(ride.boss?.phase==='attack') {
+      const {targets,radius}=ride.boss
+      const safe=[0,2,-2,4,-4,5.6,-5.6].find(x=>targets.every(t=>Math.abs(t-x)>radius))
+      assert.ok(safe!==undefined)
+      ride.steerTo(safe)
+    }
     ride.advance(1 / 60)
     for (const o of ride.items) {
       if (o.model===undefined)continue
@@ -133,7 +139,8 @@ test('following the marked trail for 5.5 km avoids moving traffic and reaches ev
       assert.ok(o.x*o.velocity < 0)
     }
   }
-  assert.ok(ride.meters >= 5500)
+  assert.ok(ride.meters >= 6300)
+  assert.equal(ride.bosses,1)
   assert.ok(overtaken.size > 40)
   assert.equal(models.size,30)
   assert.ok(ride.deliveries >= 20 && ride.bags > 350 && ride.fullOrders>=20)

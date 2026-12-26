@@ -1,3 +1,4 @@
+import ambushUrl from './assets/daya-baya.mp3?url'
 import ScoreWorker from './score-worker?worker&inline'
 import {renderScore} from './score'
 import {hz, mix, noise, rate, sample, tau} from './samples'
@@ -6,7 +7,7 @@ import {Shayari} from './shayari'
 
 type Mode = 'menu' | 'play' | 'pause' | 'end' | 'soundboard'
 type Cue = 'bag' | 'hit' | 'jump' | 'boost' | 'near' | 'start' | 'finish' | 'click' | 'delivery' | 'shield'
-  | 'maya' | 'neutral' | 'express'
+  | 'maya' | 'neutral' | 'express' | 'throw'
 
 const incidental = new Set<Reaction>(['near', 'flip', 'clear', 'ready', 'packed'])
 const staleAfter = 1.2
@@ -103,6 +104,10 @@ function cueBuffer(ctx: AudioContext, cue: Cue) {
     case 'hit': sweep(164, 33, .32, .34, 0, 1.3); sweep(76, 30, .52, .23, .03); break
     case 'jump': sweep(225, 710, .36, .2, 0, .28); break
     case 'boost': sweep(83, 440, .73, .2, 0, 1.6); sweep(164, 860, .59, .11, .048); break
+    case 'throw':
+      sweep(180, 770, .43, .13, 0, 2.1)
+      sweep(880, 115, .39, .14, .28, 1.7)
+      break
     case 'near': sweep(380, 94, .28, .071, 0, 4); break
   }
   const length = Math.max(...sounds.map((s, i) => s.length + Math.ceil(times[i]*rate)))
@@ -144,6 +149,7 @@ export class GameAudio {
   private cues = new Map<Cue, AudioBuffer>()
   private effects = new Set<AudioBufferSourceNode>()
   private decoded = new Map<VoiceId, Promise<AudioBuffer>>()
+  private ambush?: Promise<AudioBuffer>
   private dialogue = new Dialogue()
   private nextReaction = 0
   private nextTaxi = 0
@@ -197,6 +203,15 @@ export class GameAudio {
     return pending
   }
 
+  bossCue(play = false) {
+    if (!this.mixer || this.muted || this.state !== 'play') return
+    if (!this.ambush) {
+      this.ambush = decodeClip(this.mixer.ctx, ambushUrl, AbortSignal.timeout?.(12000))
+      void this.ambush.catch(() => { this.ambush = undefined })
+    }
+    if (play) this.voice(this.ambush, true)
+  }
+
   private mixMusic() {
     if (!this.mixer) return
     const {ctx, music} = this.mixer
@@ -234,7 +249,7 @@ export class GameAudio {
     this.voice(this.dialogue.pick(cue), true, cue)
   }
 
-  voice(recording: VoiceId | AudioBuffer, force = false, cue?: Reaction) {
+  voice(recording: VoiceId | AudioBuffer | Promise<AudioBuffer>, force = false, cue?: Reaction) {
     if (!this.mixer || this.muted || this.state === 'pause' || (this.line && !force)) return
     this.stopVoice()
     const {ctx, master} = this.mixer
@@ -249,7 +264,7 @@ export class GameAudio {
       if (this.line !== line) return
       // Compiling the first chase frame can delay the inline greeting on slower devices.
       const deadline = cue === 'start' ? 3 : staleAfter
-      if (cue && this.state === 'play' && ctx.currentTime - line.requested > deadline) {
+      if ((cue || id === null) && this.state === 'play' && ctx.currentTime - line.requested > deadline) {
         this.stopVoice()
         return
       }
